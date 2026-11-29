@@ -4,6 +4,97 @@ import type { DashboardData, DashboardMetric, FinancialPeriodMetrics, FinancialB
 import { useAuthEngine } from '../../auth/composables/useAuthEngine'
 import { useApiFetch } from '../../../composables/useApiFetch'
 
+/**
+ * Formats THB currency with 2 decimal places (e.g. ฿23,700.00)
+ */
+export const formatDashboardCurrency = (val: number): string => {
+  return new Intl.NumberFormat('th-TH', {
+    style: 'currency',
+    currency: 'THB',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(val || 0)
+}
+
+/**
+ * Formats numeric values with thousands separators and 2 decimal places (e.g. 23,700.00)
+ */
+export const formatDecimalNumber = (val: number): string => {
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(val || 0)
+}
+
+/**
+ * Formats a date string (YYYY-MM-DD or ISO) to show only the day of month (e.g. "29")
+ */
+export const formatDailyChartDayLabel = (dateStr: string): string => {
+  if (!dateStr) return ''
+  const cleanStr = dateStr.split('T')[0] || ''
+  const parts = cleanStr.split('-')
+  if (parts.length === 3) {
+    const day = parseInt(parts[2] || '', 10)
+    if (!isNaN(day) && day >= 1 && day <= 31) {
+      return String(day)
+    }
+  }
+  const dateObj = new Date(dateStr)
+  if (!isNaN(dateObj.getTime())) {
+    return String(dateObj.getDate())
+  }
+  return dateStr
+}
+
+/**
+ * Resolves the month label shown on the Daily Revenue & Net Profit Breakdown chart title
+ */
+export const formatDailyChartMonthTitle = (
+  dates: string[],
+  locale: string = 'en',
+  fallbackDate: Date = new Date()
+): string => {
+  const parseYearMonth = (raw: string): { year: number; monthIdx: number } | null => {
+    if (!raw) return null
+    const cleanStr = raw.split('T')[0] || ''
+    const parts = cleanStr.split('-')
+    if (parts.length >= 2) {
+      const year = parseInt(parts[0] || '', 10)
+      const monthIdx = parseInt(parts[1] || '', 10) - 1
+      if (!isNaN(year) && !isNaN(monthIdx) && monthIdx >= 0 && monthIdx <= 11) {
+        return { year, monthIdx }
+      }
+    }
+    const d = new Date(raw)
+    if (!isNaN(d.getTime())) {
+      return { year: d.getFullYear(), monthIdx: d.getMonth() }
+    }
+    return null
+  }
+
+  const parsed = (dates || [])
+    .map(parseYearMonth)
+    .filter((item): item is { year: number; monthIdx: number } => item !== null)
+
+  const intlLocale = locale === 'th' ? 'th-TH-u-ca-gregory' : 'en-US'
+
+  if (parsed.length === 0) {
+    return new Intl.DateTimeFormat(intlLocale, { month: 'long', year: 'numeric' }).format(fallbackDate)
+  }
+
+  const first = parsed[0]!
+  const last = parsed[parsed.length - 1]!
+
+  if (first.year === last.year && first.monthIdx === last.monthIdx) {
+    return new Intl.DateTimeFormat(intlLocale, { month: 'long', year: 'numeric' }).format(
+      new Date(first.year, first.monthIdx, 1)
+    )
+  }
+
+  const shortFmt = new Intl.DateTimeFormat(intlLocale, { month: 'short', year: 'numeric' })
+  return `${shortFmt.format(new Date(first.year, first.monthIdx, 1))} - ${shortFmt.format(new Date(last.year, last.monthIdx, 1))}`
+}
+
 export const useDashboardEngine = () => {
   const { session } = useAuthEngine()
   const { apiFetch } = useApiFetch()
@@ -55,13 +146,9 @@ export const useDashboardEngine = () => {
     return dashboardData.value?.financial?.by_date || []
   })
 
-  // Format THB currency
+  // Format THB currency with 2 decimal places
   const formatCurrency = (val: number): string => {
-    return new Intl.NumberFormat('th-TH', {
-      style: 'currency',
-      currency: 'THB',
-      maximumFractionDigits: 0
-    }).format(val || 0)
+    return formatDashboardCurrency(val)
   }
 
   // Key metrics for top metric cards

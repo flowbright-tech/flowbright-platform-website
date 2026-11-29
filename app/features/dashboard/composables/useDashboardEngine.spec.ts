@@ -1,6 +1,12 @@
 import { ref } from 'vue'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
-import { useDashboardEngine } from './useDashboardEngine'
+import {
+  useDashboardEngine,
+  formatDashboardCurrency,
+  formatDecimalNumber,
+  formatDailyChartDayLabel,
+  formatDailyChartMonthTitle
+} from './useDashboardEngine'
 import type { DashboardData } from '../types'
 
 vi.mock('#imports', async (importOriginal) => {
@@ -42,10 +48,50 @@ describe('Dashboard Analytics Engine', () => {
     expect(metrics.value.length).toBe(4)
   })
 
-  it('should correctly format currency values', () => {
+  it('should correctly format currency values with 2 decimal places', () => {
     const { formatCurrency } = useDashboardEngine()
-    const formatted = formatCurrency(23700)
-    expect(formatted).toContain('23,700')
+    expect(formatCurrency(23700)).toContain('23,700.00')
+    expect(formatDashboardCurrency(1250.5)).toContain('1,250.50')
+    expect(formatDashboardCurrency(0)).toContain('0.00')
+  })
+
+  it('should format Net Revenue, Total Net Profit, and Cost metrics with 2 decimal places', () => {
+    const { dashboardData, metrics } = useDashboardEngine()
+    dashboardData.value = {
+      financial: {
+        daily: { net_revenue: 100, total_cost: 20, total_profit: 80, total_orders: 1 },
+        monthly: { net_revenue: 23700.5, total_cost: 800.25, total_profit: 22900.25, total_orders: 5 },
+        yearly: { net_revenue: 23700.5, total_cost: 800.25, total_profit: 22900.25, total_orders: 5 },
+        by_date: [],
+        by_month: []
+      },
+      customers: { total: 6, daily: 0, monthly: 3, yearly: 6, by_date: [], by_month: [] },
+      orders: { pending_orders: 4, daily_orders: 0, total_orders: 5 },
+      forecast_trend: [],
+      top_sales_packages: [],
+      low_stock_items: []
+    }
+
+    const netRevenueMetric = metrics.value.find(m => m.id === 'net_revenue')
+    const totalProfitMetric = metrics.value.find(m => m.id === 'total_profit')
+
+    expect(String(netRevenueMetric?.value)).toContain('23,700.50')
+    expect(String(netRevenueMetric?.subTextVal)).toContain('800.25')
+    expect(String(totalProfitMetric?.value)).toContain('22,900.25')
+  })
+
+  it('should format chart numbers with 2 decimal places and day-only X-axis labels', () => {
+    expect(formatDecimalNumber(15420)).toBe('15,420.00')
+    expect(formatDecimalNumber(980.4)).toBe('980.40')
+    expect(formatDailyChartDayLabel('2026-11-05')).toBe('5')
+    expect(formatDailyChartDayLabel('2026-11-29T10:30:00Z')).toBe('29')
+  })
+
+  it('should resolve month name for Daily Revenue & Net Profit Breakdown chart title', () => {
+    expect(formatDailyChartMonthTitle(['2026-11-01', '2026-11-29'], 'en')).toBe('November 2026')
+    expect(formatDailyChartMonthTitle(['2026-11-01', '2026-11-29'], 'th')).toContain('2026')
+    expect(formatDailyChartMonthTitle(['2026-10-28', '2026-11-03'], 'en')).toBe('Oct 2026 - Nov 2026')
+    expect(formatDailyChartMonthTitle([], 'en', new Date(2026, 10, 15))).toBe('November 2026')
   })
 
   it('should calculate current financial metrics for dashboard', () => {

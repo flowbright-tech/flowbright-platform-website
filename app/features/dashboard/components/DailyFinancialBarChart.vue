@@ -3,9 +3,12 @@
     <template #header>
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-base sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <h2 class="text-base sm:text-xl font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
             <UIcon name="i-heroicons-chart-bar-square" class="w-5.5 h-5.5 sm:w-6 sm:h-6 text-indigo-500 shrink-0" />
-            {{ $t('dashboard.daily_chart_title') }}
+            <span>{{ $t('dashboard.daily_chart_title') }}</span>
+            <span v-if="chartMonthLabel" class="text-indigo-600 dark:text-indigo-400 font-extrabold">
+              ({{ chartMonthLabel }})
+            </span>
           </h2>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             {{ $t('dashboard.daily_chart_subtitle') }}
@@ -21,10 +24,6 @@
           <span class="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
             <span class="w-3 h-3 rounded bg-emerald-500"></span>
             {{ $t('dashboard.daily_profit_legend') }}
-          </span>
-          <span class="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-            <span class="w-3.5 h-0.5 bg-amber-400 border border-dashed border-amber-500"></span>
-            {{ $t('dashboard.forecast_target_legend') }}
           </span>
         </div>
       </div>
@@ -105,17 +104,6 @@
             <!-- Baseline Axis Line -->
             <line x1="100" y1="210" x2="780" y2="210" class="stroke-slate-300 dark:stroke-slate-700" stroke-width="1.5" />
 
-            <!-- Forecast Target Line -->
-            <line
-              x1="100"
-              :y1="forecastLineY"
-              x2="780"
-              :y2="forecastLineY"
-              class="stroke-amber-400 dark:stroke-amber-500"
-              stroke-width="2.5"
-              stroke-dasharray="6 4"
-            />
-
             <!-- Grouped Bars, Floating Value Labels, and Hover Overlay -->
             <g
               v-for="(group, idx) in barGroups"
@@ -145,15 +133,15 @@
                 class="transition-all hover:opacity-90 cursor-pointer"
               />
 
-              <!-- Floating Clean Number above Income Bar -->
+              <!-- Floating Number (2 decimal places) above Income Bar -->
               <text
                 v-if="group.item.net_revenue > 0"
                 :x="group.xIncome + group.barWidth / 2"
-                :y="group.yIncome - 6"
+                :y="group.labelYIncome"
                 text-anchor="middle"
-                class="fill-indigo-600 dark:fill-indigo-400 font-mono text-[10px] sm:text-[11px] font-black"
+                class="fill-indigo-600 dark:fill-indigo-400 font-mono text-[9px] sm:text-[10px] font-black"
               >
-                {{ formatValCompact(group.item.net_revenue) }}
+                {{ formatFullVal(group.item.net_revenue) }}
               </text>
 
               <!-- Profit Bar -->
@@ -167,18 +155,18 @@
                 class="transition-all hover:opacity-90 cursor-pointer"
               />
 
-              <!-- Floating Clean Number above Profit Bar -->
+              <!-- Floating Number (2 decimal places) above Profit Bar -->
               <text
                 v-if="group.item.total_profit > 0"
                 :x="group.xProfit + group.barWidth / 2"
-                :y="group.yProfit - 6"
+                :y="group.labelYProfit"
                 text-anchor="middle"
-                class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[10px] sm:text-[11px] font-black"
+                class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[9px] sm:text-[10px] font-black"
               >
-                {{ formatValCompact(group.item.total_profit) }}
+                {{ formatFullVal(group.item.total_profit) }}
               </text>
 
-              <!-- Aligned Beautified X-Axis Date Text -->
+              <!-- Aligned Beautified X-Axis Date Text (Only Day Number) -->
               <text
                 :x="group.groupCenterX"
                 y="238"
@@ -227,14 +215,25 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import type { FinancialByDate, ForecastTrendItem } from '../types'
+import { useI18n } from 'vue-i18n'
+import type { FinancialByDate } from '../types'
+import {
+  formatDailyChartDayLabel,
+  formatDailyChartMonthTitle,
+  formatDecimalNumber
+} from '../composables/useDashboardEngine'
 
 const props = defineProps<{
   byDate: FinancialByDate[]
-  forecastTrend?: ForecastTrendItem[]
 }>()
 
+const { locale } = useI18n()
 const hoveredIdx = ref<number | null>(null)
+
+const chartMonthLabel = computed(() => {
+  const dates = (props.byDate || []).map(item => item.date)
+  return formatDailyChartMonthTitle(dates, locale.value)
+})
 
 const totalIncome = computed(() => {
   return (props.byDate || []).reduce((acc, i) => acc + i.net_revenue, 0)
@@ -274,16 +273,6 @@ const yTicks = computed(() => {
   return ticks.reverse()
 })
 
-const forecastTargetValue = computed(() => {
-  if (!props.forecastTrend || props.forecastTrend.length === 0) return roundedMaxVal.value * 0.4
-  const latestForecast = props.forecastTrend.find(f => f.forecast_revenue > 0)
-  return latestForecast ? latestForecast.forecast_revenue / 30 : roundedMaxVal.value * 0.4
-})
-
-const forecastLineY = computed(() => {
-  return 210 - (forecastTargetValue.value / roundedMaxVal.value) * 180
-})
-
 const barGroups = computed(() => {
   if (!props.byDate || props.byDate.length === 0) return []
   const startX = 100
@@ -303,6 +292,16 @@ const barGroups = computed(() => {
     const hProfit = Math.max((item.total_profit / roundedMaxVal.value) * 180, 4)
     const yProfit = 210 - hProfit
 
+    let labelYIncome = yIncome - 6
+    let labelYProfit = yProfit - 6
+    if (item.net_revenue > 0 && item.total_profit > 0 && Math.abs(yIncome - yProfit) < 12) {
+      if (yIncome <= yProfit) {
+        labelYIncome = yIncome - 15
+      } else {
+        labelYProfit = yProfit - 15
+      }
+    }
+
     return {
       date: item.date,
       groupCenterX,
@@ -310,9 +309,11 @@ const barGroups = computed(() => {
       xIncome,
       yIncome,
       hIncome,
+      labelYIncome,
       xProfit,
       yProfit,
       hProfit,
+      labelYProfit,
       barWidth,
       item
     }
@@ -340,24 +341,10 @@ const calculateMargin = (item: FinancialByDate) => {
 }
 
 const formatDateLabel = (dateStr: string) => {
-  if (!dateStr) return ''
-  const dateObj = new Date(dateStr)
-  if (isNaN(dateObj.getTime())) {
-    const parts = dateStr.split('-')
-    return parts.length === 3 ? `${parts[2]}/${parts[1]}` : dateStr
-  }
-  const day = dateObj.getDate()
-  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  return `${day} ${monthNames[dateObj.getMonth()]}`
-}
-
-const formatValCompact = (val: number) => {
-  if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`
-  if (val >= 1000) return `${(val / 1000).toFixed(1)}k`
-  return `${Math.round(val)}`
+  return formatDailyChartDayLabel(dateStr)
 }
 
 const formatFullVal = (val: number) => {
-  return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val || 0)
+  return formatDecimalNumber(val)
 }
 </script>

@@ -80,7 +80,6 @@
       <div class="grid grid-cols-1 gap-6">
         <DailyFinancialBarChart
           :by-date="dailyFinancialRecords"
-          :forecast-trend="dashboardData?.forecast_trend || []"
         />
       </div>
 

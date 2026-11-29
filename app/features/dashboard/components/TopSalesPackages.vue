@@ -96,6 +96,6 @@ const progressBarClass = (idx: number) => {
 }
 
 const formatCurrency = (val: number) => {
-  return new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', maximumFractionDigits: 0 }).format(val)
+  return new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val || 0)
 }
 </script>
