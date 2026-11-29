@@ -69,6 +69,9 @@ export interface OrderFilterState {
   search: string
   status: string
   payment_channel: string
+  start_date?: string
+  end_date?: string
+  timezone?: string
   page: number
   limit: number
 }

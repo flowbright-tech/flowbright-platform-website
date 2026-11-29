@@ -2,6 +2,13 @@
   <div class="space-y-4">
     <div class="glass-panel rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-sm">
     <UTable :data="orders" :columns="columns" :loading="isLoading">
+      <!-- Centered Actions Header -->
+      <template #actions-header>
+        <div class="w-full text-center">
+          {{ $t('orders.col_actions') || 'Actions' }}
+        </div>
+      </template>
+
       <!-- Customer & Order Info column (Only Order Number / Customer Name) -->
       <template #customer_name-cell="{ row }">
         <div class="flex items-center gap-2 py-1">
@@ -68,7 +75,7 @@
 
       <!-- Actions cell -->
       <template #actions-cell="{ row }">
-        <div class="flex items-center justify-end gap-1">
+        <div class="flex items-center justify-center gap-1">
           <UButton v-if="isLab" color="neutral" variant="ghost" icon="i-heroicons-beaker" size="md"
             :title="$t('orders.lab_form') || 'Lab In/Out Form'" @click="$emit('openLabForm', row.original)" />
           <UButton color="neutral" variant="ghost" icon="i-heroicons-identification" size="md"
@@ -147,7 +154,16 @@ const columns = computed(() => [
   { accessorKey: 'status', header: t('orders.col_status') || 'Status' },
   { accessorKey: 'items', header: t('orders.col_items') || 'Items' },
   { accessorKey: 'total_amount', header: t('orders.col_total') || 'Total Amount' },
-  { accessorKey: 'actions', header: t('orders.col_actions') || 'Actions' }
+  {
+    accessorKey: 'actions',
+    header: t('orders.col_actions') || 'Actions',
+    meta: {
+      class: {
+        th: 'text-center',
+        td: 'text-center'
+      }
+    }
+  }
 ])
 
 const formatCurrency = (val: number) => {

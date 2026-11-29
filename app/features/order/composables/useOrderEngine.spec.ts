@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest'
-import { calculateItemSubtotal, calculateOrderTotal, calculateOrderSummary, getTodayDateString, formatDeliveryDate, formatTransactionDate, resolveDefaultOrderStatus } from './useOrderEngine'
+import {
+  calculateItemSubtotal,
+  calculateOrderTotal,
+  calculateOrderSummary,
+  getTodayDateString,
+  getClientTimezone,
+  formatUtcOffset,
+  normalizeOrderDateParam,
+  buildOrderSearchQueryParams,
+  formatDeliveryDate,
+  formatTransactionDate,
+  resolveDefaultOrderStatus
+} from './useOrderEngine'
 
 describe('Order Calculation & Utility Engine', () => {
   describe('calculateItemSubtotal', () => {
@@ -126,6 +138,72 @@ describe('Order Calculation & Utility Engine', () => {
       const summary = calculateOrderSummary([])
       expect(summary.itemsSubtotal).toBe(0)
       expect(summary.totalAmount).toBe(0)
+    })
+  })
+
+  describe('Order Date Range & Client Timezone Search Parameters', () => {
+    it('should format UTC offsets cleanly into +HH:MM or -HH:MM', () => {
+      expect(formatUtcOffset(420)).toBe('+07:00')
+      expect(formatUtcOffset(-300)).toBe('-05:00')
+      expect(formatUtcOffset(0)).toBe('+00:00')
+      expect(formatUtcOffset(330)).toBe('+05:30')
+    })
+
+    it('should return Client IANA timezone when available or fallback to UTC offset', () => {
+      const sampleDate = new Date('2026-11-29T12:00:00Z')
+      expect(getClientTimezone(sampleDate, 'Asia/Bangkok')).toBe('Asia/Bangkok')
+      expect(getClientTimezone(sampleDate, 'America/New_York')).toBe('America/New_York')
+      expect(getClientTimezone(sampleDate, 'UTC')).toBe('UTC')
+
+      const fakeDateBangkok = { getTimezoneOffset: () => -420 } as unknown as Date
+      expect(getClientTimezone(fakeDateBangkok, '')).toBe('+07:00')
+
+      const fakeDateNewYork = { getTimezoneOffset: () => 300 } as unknown as Date
+      expect(getClientTimezone(fakeDateNewYork, null)).toBe('-05:00')
+
+      const detected = getClientTimezone()
+      expect(detected.length).toBeGreaterThan(0)
+    })
+
+    it('should normalize date filter parameters to yyyy-mm-dd', () => {
+      expect(normalizeOrderDateParam('2026-11-01')).toBe('2026-11-01')
+      expect(normalizeOrderDateParam('2026-11-29T15:30:00.000Z')).toBe('2026-11-29')
+      expect(normalizeOrderDateParam('')).toBe('')
+      expect(normalizeOrderDateParam(null)).toBe('')
+    })
+
+    it('should build order search query parameters with start_date, end_date, and timezone', () => {
+      const params = buildOrderSearchQueryParams({
+        page: 1,
+        limit: 10,
+        search: 'ORD-001',
+        startDate: '2026-11-01',
+        endDate: '2026-11-29',
+        timezone: 'Asia/Bangkok'
+      })
+
+      expect(params.get('page')).toBe('1')
+      expect(params.get('limit')).toBe('10')
+      expect(params.get('search')).toBe('ord-001')
+      expect(params.get('start_date')).toBe('2026-11-01')
+      expect(params.get('end_date')).toBe('2026-11-29')
+      expect(params.get('timezone')).toBe('Asia/Bangkok')
+    })
+
+    it('should omit start_date and end_date when empty while preserving timezone', () => {
+      const params = buildOrderSearchQueryParams({
+        page: 2,
+        limit: 10,
+        search: '',
+        startDate: '',
+        endDate: '',
+        timezone: '+07:00'
+      })
+
+      expect(params.get('page')).toBe('2')
+      expect(params.has('start_date')).toBe(false)
+      expect(params.has('end_date')).toBe(false)
+      expect(params.get('timezone')).toBe('+07:00')
     })
   })
 })

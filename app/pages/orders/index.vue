@@ -17,6 +17,8 @@
     <!-- Search & Filter Controls -->
     <OrderFilter
       v-model:search-query="searchQuery"
+      v-model:start-date="startDate"
+      v-model:end-date="endDate"
       @open-create="handleOpenCreate"
     />
 
@@ -99,6 +101,8 @@ const {
   searchQuery,
   statusFilter,
   paymentChannelFilter,
+  startDate,
+  endDate,
   currentPage,
   pageSize,
   fetchOrders,

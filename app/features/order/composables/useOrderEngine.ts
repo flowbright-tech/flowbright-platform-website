@@ -82,17 +82,110 @@ export const getTodayDateString = (dateObj: Date = new Date()): string => {
 }
 
 /**
+ * Formats a UTC offset (minutes ahead of UTC, i.e. -Date#getTimezoneOffset()) into +HH:MM or -HH:MM
+ */
+export const formatUtcOffset = (offsetMinutesEastOfUtc: number): string => {
+  const sign = offsetMinutesEastOfUtc >= 0 ? '+' : '-'
+  const absMinutes = Math.abs(Math.trunc(offsetMinutesEastOfUtc))
+  const hours = String(Math.floor(absMinutes / 60)).padStart(2, '0')
+  const minutes = String(absMinutes % 60).padStart(2, '0')
+  return `${sign}${hours}:${minutes}`
+}
+
+/**
+ * Resolves Client IANA timezone (e.g. Asia/Bangkok, UTC, America/New_York)
+ * with fallback to UTC offset (e.g. +07:00, -05:00)
+ */
+export const getClientTimezone = (
+  dateObj: Date = new Date(),
+  resolvedTimeZone?: string | null
+): string => {
+  if (resolvedTimeZone !== undefined) {
+    if (resolvedTimeZone && resolvedTimeZone.trim().length > 0) {
+      return resolvedTimeZone.trim()
+    }
+    return formatUtcOffset(-dateObj.getTimezoneOffset())
+  }
+
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (tz && typeof tz === 'string' && tz.trim().length > 0) {
+      return tz.trim()
+    }
+  } catch {
+    // Fallback to UTC offset below
+  }
+
+  return formatUtcOffset(-dateObj.getTimezoneOffset())
+}
+
+/**
+ * Normalizes a date filter input into yyyy-mm-dd format (or empty string if unset/invalid)
+ */
+export const normalizeOrderDateParam = (dateStr?: string | null): string => {
+  if (!dateStr) return ''
+  const trimmed = dateStr.trim()
+  if (!trimmed) return ''
+  const datePart = (trimmed.split('T')[0] || '').trim()
+  if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+    return datePart
+  }
+  const parsed = new Date(trimmed)
+  if (!isNaN(parsed.getTime())) {
+    return getTodayDateString(parsed)
+  }
+  return ''
+}
+
+/**
+ * Builds URLSearchParams for GET /api/v1/orders including start_date, end_date (yyyy-mm-dd) and client timezone
+ */
+export const buildOrderSearchQueryParams = (params: {
+  page: number
+  limit: number
+  search?: string
+  startDate?: string
+  endDate?: string
+  timezone?: string
+}): URLSearchParams => {
+  const searchParams = new URLSearchParams()
+  searchParams.append('page', String(params.page))
+  searchParams.append('limit', String(params.limit))
+
+  if (params.search && params.search.trim()) {
+    searchParams.append('search', safeLowerCase(params.search.trim()))
+  }
+
+  const start = normalizeOrderDateParam(params.startDate)
+  const end = normalizeOrderDateParam(params.endDate)
+
+  if (start) {
+    searchParams.append('start_date', start)
+  }
+  if (end) {
+    searchParams.append('end_date', end)
+  }
+
+  const tz = (params.timezone ?? getClientTimezone()).trim()
+  if (tz) {
+    searchParams.append('timezone', tz)
+  }
+
+  return searchParams
+}
+
+/**
  * Formats a transaction or delivery date string (YYYY-MM-DD or ISO) into DD-MMM-YYYY format (e.g. 19-Jul-2026)
  */
 export const formatTransactionDate = (dateStr?: string | null): string => {
   if (!dateStr) return '-'
   try {
-    const cleanStr = dateStr.split('T')[0]
+    const cleanStr = dateStr.split('T')[0] || ''
     const parts = cleanStr.split('-')
     if (parts.length === 3) {
-      const year = parts[0]
-      const monthIdx = parseInt(parts[1], 10) - 1
-      const day = String(parseInt(parts[2], 10)).padStart(2, '0')
+      const year = parts[0] || ''
+      const monthIdx = parseInt(parts[1] || '', 10) - 1
+      const day = String(parseInt(parts[2] || '', 10)).padStart(2, '0')
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
       if (monthIdx >= 0 && monthIdx < 12) {
         return `${day}-${months[monthIdx]}-${year}`
@@ -130,11 +223,13 @@ export const useOrderEngine = () => {
   const searchQuery = ref('')
   const statusFilter = ref('')
   const paymentChannelFilter = ref('')
+  const startDate = ref('')
+  const endDate = ref('')
   const debouncedSearchQuery = useDebounce(searchQuery, 500)
   const currentPage = ref(1)
   const pageSize = ref(10)
 
-  // API Call to fetch orders (list with pagination)
+  // API Call to fetch orders (list with pagination, date range, and client timezone)
   const fetchOrders = async () => {
     const token = session.value?.token
     if (!token) {
@@ -147,13 +242,14 @@ export const useOrderEngine = () => {
     errorMsg.value = null
 
     try {
-      const searchParams = new URLSearchParams()
-      searchParams.append('page', String(currentPage.value))
-      searchParams.append('limit', String(pageSize.value))
-
-      if (searchQuery.value) {
-        searchParams.append('search', safeLowerCase(searchQuery.value))
-      }
+      const searchParams = buildOrderSearchQueryParams({
+        page: currentPage.value,
+        limit: pageSize.value,
+        search: searchQuery.value,
+        startDate: startDate.value,
+        endDate: endDate.value,
+        timezone: getClientTimezone()
+      })
 
       const res = await apiFetch(`/api/v1/orders?${searchParams.toString()}`)
 
@@ -339,10 +435,30 @@ export const useOrderEngine = () => {
     }
   }
 
+  const resetDateRange = () => {
+    startDate.value = ''
+    endDate.value = ''
+  }
+
   // Auto refetch when debounced search changes
   watch(debouncedSearchQuery, () => {
-    currentPage.value = 1
-    fetchOrders()
+    if (currentPage.value !== 1) {
+      currentPage.value = 1
+    } else {
+      fetchOrders()
+    }
+  })
+
+  // Auto refetch when date range changes (guarding inverted ranges)
+  watch([startDate, endDate], ([newStart, newEnd]) => {
+    if (newStart && newEnd && newStart > newEnd) {
+      return
+    }
+    if (currentPage.value !== 1) {
+      currentPage.value = 1
+    } else {
+      fetchOrders()
+    }
   })
 
   // Refetch on page change
@@ -358,6 +474,8 @@ export const useOrderEngine = () => {
     searchQuery,
     statusFilter,
     paymentChannelFilter,
+    startDate,
+    endDate,
     currentPage,
     pageSize,
     fetchOrders,
@@ -365,10 +483,15 @@ export const useOrderEngine = () => {
     addOrder,
     updateOrder,
     deleteOrder,
+    resetDateRange,
     calculateItemSubtotal,
     calculateOrderSummary,
     calculateOrderTotal,
     getTodayDateString,
+    getClientTimezone,
+    formatUtcOffset,
+    normalizeOrderDateParam,
+    buildOrderSearchQueryParams,
     formatDeliveryDate,
     formatTransactionDate,
     safeLowerCase
