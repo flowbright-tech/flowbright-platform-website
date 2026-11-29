@@ -1,4 +1,7 @@
 // nuxt.config.ts
+import { dirname, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
 
@@ -9,6 +12,42 @@ export default defineNuxtConfig({
   ssr: false,
 
   modules: [
+    async (_options, nuxt: any) => {
+      try {
+        const { resolvePath } = await import('nuxt/kit')
+        const uiPath = await resolvePath('@nuxt/ui')
+        const iconPath = await resolvePath('@nuxt/icon', { cwd: dirname(uiPath) })
+        const devtoolsKitPath = await resolvePath('@nuxt/devtools-kit', { cwd: dirname(iconPath) })
+        const devtoolsKit: any = await import(pathToFileURL(devtoolsKitPath).href)
+
+        if (nuxt && !nuxt.devtools && typeof devtoolsKit.registerHostDiagnostics === 'function') {
+          const tempCtx = {
+            __tempSuppressDep0005: true,
+            devtoolsKit: {
+              diagnostics: {
+                defineDiagnostics: ({ codes }: any) => {
+                  const handlers: Record<string, () => void> = {}
+                  for (const key of Object.keys(codes || {})) {
+                    handlers[key] = () => {}
+                  }
+                  return handlers
+                },
+                register: () => {}
+              }
+            }
+          }
+          nuxt.devtools = tempCtx
+          devtoolsKit.registerHostDiagnostics(tempCtx)
+          nuxt.hook('modules:done', () => {
+            if (nuxt.devtools?.__tempSuppressDep0005) {
+              delete nuxt.devtools
+            }
+          })
+        }
+      } catch {
+        // Ignore if upstream devtools-kit structure changes
+      }
+    },
     '@nuxt/ui',
     '@nuxtjs/i18n',
     '@vite-pwa/nuxt'
@@ -16,7 +55,9 @@ export default defineNuxtConfig({
 
   icon: {
     clientBundle: {
-      scan: true
+      scan: {
+        globInclude: ['**/*.{vue,jsx,tsx,ts,js,md,mdc,mdx,yml,yaml}']
+      }
     },
     serverBundle: {
       collections: ['heroicons', 'lucide']
@@ -113,7 +154,32 @@ export default defineNuxtConfig({
   },
 
   hooks: {
+    async 'app:templates'(app: any) {
+      const { useNuxt } = await import('nuxt/kit')
+      const nuxt: any = useNuxt()
+      const templates = [...(app.templates || []), ...(nuxt.options?.build?.templates || [])]
+      for (const tpl of templates) {
+        const key = String(tpl.filename || tpl.dst || '')
+        if (key.includes('pwa-icons/plugin') && typeof tpl.getContents === 'function') {
+          const dst = tpl.dst || resolve(nuxt.options.buildDir, tpl.filename)
+          if (!nuxt.vfs[dst]) {
+            nuxt.vfs[dst] = await tpl.getContents({ nuxt, app, options: tpl.options })
+          }
+        }
+      }
+    },
     'vite:extendConfig'(config: any) {
+      if (config.css && 'devSourcemap' in config.css) {
+        const cssSourcemap = Boolean(config.css.devSourcemap)
+        delete config.css.devSourcemap
+        config.dev ||= {}
+        if (typeof config.dev.sourcemap === 'object' && config.dev.sourcemap !== null) {
+          config.dev.sourcemap.css ??= cssSourcemap
+        } else if (cssSourcemap) {
+          config.dev.sourcemap = { js: Boolean(config.dev.sourcemap ?? true), css: true }
+        }
+      }
+
       const devtoolsPlugin = config.plugins?.find((p: any) => p?.name === 'nuxt:devtools:config')
       if (devtoolsPlugin && devtoolsPlugin.applyToEnvironment && !devtoolsPlugin.__patchedForVite8) {
         devtoolsPlugin.__patchedForVite8 = true

@@ -302,7 +302,9 @@
     "filter": "ค้นหา",
     "copy": "คัดลอก",
     "copy_json": "คัดลอก JSON",
-    "copied": "คัดลอกแล้ว!"
+    "copied": "คัดลอกแล้ว!",
+    "delete_success": "ลบข้อมูลสำเร็จ",
+    "delete_failed": "ไม่สามารถลบข้อมูลได้"
   },
   "toast": {
     "create_title": "สร้าง{resource}สำเร็จ",

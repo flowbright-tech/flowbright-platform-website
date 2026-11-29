@@ -302,7 +302,9 @@
     "filter": "Filter",
     "copy": "Copy",
     "copy_json": "Copy JSON",
-    "copied": "Copied!"
+    "copied": "Copied!",
+    "delete_success": "Record deleted successfully",
+    "delete_failed": "Failed to delete record"
   },
   "toast": {
     "create_title": "{resource} Created",

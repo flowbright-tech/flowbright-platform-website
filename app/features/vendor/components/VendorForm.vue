@@ -112,10 +112,10 @@
 
           <div class="space-y-4">
             <UFormField :label="$t('vendors.address_en')" class="w-full">
-              <UTextarea v-model="form.address_en" placeholder="123 Industrial Estate Zone A, Rayong 21150..." size="md" rows="2" class="w-full" />
+              <UTextarea v-model="form.address_en" placeholder="123 Industrial Estate Zone A, Rayong 21150..." size="md" :rows="2" class="w-full" />
             </UFormField>
             <UFormField :label="$t('vendors.address_th')" class="w-full">
-              <UTextarea v-model="form.address_th" placeholder="123 นิคมอุตสาหกรรม โซนเอ ระยอง 21150..." size="md" rows="2" class="w-full" />
+              <UTextarea v-model="form.address_th" placeholder="123 นิคมอุตสาหกรรม โซนเอ ระยอง 21150..." size="md" :rows="2" class="w-full" />
             </UFormField>
           </div>
         </div>

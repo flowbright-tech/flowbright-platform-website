@@ -252,11 +252,11 @@
 
           <div class="space-y-4">
             <UFormField :label="$t('customers.address_en')" class="w-full">
-              <UTextarea v-model="form.address_en" placeholder="456 Moo 5, Pattaya Naklua Road..." size="md" rows="2"
+              <UTextarea v-model="form.address_en" placeholder="456 Moo 5, Pattaya Naklua Road..." size="md" :rows="2"
                 class="w-full" />
             </UFormField>
             <UFormField :label="$t('customers.address_th')" class="w-full">
-              <UTextarea v-model="form.address_th" placeholder="456 หมู่ 5 ถนนพัทยานาเกลือ..." size="md" rows="2"
+              <UTextarea v-model="form.address_th" placeholder="456 หมู่ 5 ถนนพัทยานาเกลือ..." size="md" :rows="2"
                 class="w-full" />
             </UFormField>
           </div>

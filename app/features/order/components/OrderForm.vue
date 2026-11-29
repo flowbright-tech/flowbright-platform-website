@@ -379,7 +379,7 @@
           <UTextarea
             v-model="form.notes"
             :placeholder="$t('orders.notes_placeholder') || 'Optional special delivery instructions or order notes...'"
-            rows="3"
+            :rows="3"
             class="w-full"
           />
         </div>
