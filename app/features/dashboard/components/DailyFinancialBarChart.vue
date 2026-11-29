@@ -133,15 +133,15 @@
                 class="transition-all hover:opacity-90 cursor-pointer"
               />
 
-              <!-- Floating Number (2 decimal places) above Income Bar -->
+              <!-- Floating Clean Number above Income Bar -->
               <text
                 v-if="group.item.net_revenue > 0"
                 :x="group.xIncome + group.barWidth / 2"
-                :y="group.labelYIncome"
+                :y="group.yIncome - 6"
                 text-anchor="middle"
-                class="fill-indigo-600 dark:fill-indigo-400 font-mono text-[9px] sm:text-[10px] font-black"
+                class="fill-indigo-600 dark:fill-indigo-400 font-mono text-[10px] sm:text-[11px] font-black"
               >
-                {{ formatFullVal(group.item.net_revenue) }}
+                {{ formatValCompact(group.item.net_revenue) }}
               </text>
 
               <!-- Profit Bar -->
@@ -155,15 +155,15 @@
                 class="transition-all hover:opacity-90 cursor-pointer"
               />
 
-              <!-- Floating Number (2 decimal places) above Profit Bar -->
+              <!-- Floating Clean Number above Profit Bar -->
               <text
                 v-if="group.item.total_profit > 0"
                 :x="group.xProfit + group.barWidth / 2"
-                :y="group.labelYProfit"
+                :y="group.yProfit - 6"
                 text-anchor="middle"
-                class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[9px] sm:text-[10px] font-black"
+                class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[10px] sm:text-[11px] font-black"
               >
-                {{ formatFullVal(group.item.total_profit) }}
+                {{ formatValCompact(group.item.total_profit) }}
               </text>
 
               <!-- Aligned Beautified X-Axis Date Text (Only Day Number) -->
@@ -292,16 +292,6 @@ const barGroups = computed(() => {
     const hProfit = Math.max((item.total_profit / roundedMaxVal.value) * 180, 4)
     const yProfit = 210 - hProfit
 
-    let labelYIncome = yIncome - 6
-    let labelYProfit = yProfit - 6
-    if (item.net_revenue > 0 && item.total_profit > 0 && Math.abs(yIncome - yProfit) < 12) {
-      if (yIncome <= yProfit) {
-        labelYIncome = yIncome - 15
-      } else {
-        labelYProfit = yProfit - 15
-      }
-    }
-
     return {
       date: item.date,
       groupCenterX,
@@ -309,11 +299,9 @@ const barGroups = computed(() => {
       xIncome,
       yIncome,
       hIncome,
-      labelYIncome,
       xProfit,
       yProfit,
       hProfit,
-      labelYProfit,
       barWidth,
       item
     }
@@ -342,6 +330,12 @@ const calculateMargin = (item: FinancialByDate) => {
 
 const formatDateLabel = (dateStr: string) => {
   return formatDailyChartDayLabel(dateStr)
+}
+
+const formatValCompact = (val: number) => {
+  if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`
+  if (val >= 1000) return `${(val / 1000).toFixed(1)}k`
+  return `${Math.round(val)}`
 }
 
 const formatFullVal = (val: number) => {
