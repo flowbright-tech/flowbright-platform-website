@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
-import { useProductEngine } from './useProductEngine'
+import { useProductEngine, isCategoryServiceFlagged } from './useProductEngine'
 import { useAuthEngine } from '../../auth/composables/useAuthEngine'
 
 vi.mock('#imports', async (importOriginal) => {
@@ -173,5 +173,35 @@ describe('Product Engine API & Logic', () => {
         body: expect.stringContaining('"lab_flag":"labin"')
       })
     )
+  })
+
+  describe('isCategoryServiceFlagged helper', () => {
+    const categories = [
+      { id: 'cat-service', service_flg: true },
+      { id: 'cat-stock', service_flg: false },
+      { id: 'cat-legacy' }
+    ]
+    const subcategories = [
+      { id: 'sub-service', service_flg: true },
+      { id: 'sub-stock', service_flg: false }
+    ]
+
+    it('returns true when selected root category has service_flg = true', () => {
+      expect(isCategoryServiceFlagged('cat-service', 'root', categories, subcategories)).toBe(true)
+    })
+
+    it('returns true when selected subcategory has service_flg = true even if root is false', () => {
+      expect(isCategoryServiceFlagged('cat-stock', 'sub-service', categories, subcategories)).toBe(true)
+    })
+
+    it('returns false when selected categories have service_flg = false or omitted', () => {
+      expect(isCategoryServiceFlagged('cat-stock', 'sub-stock', categories, subcategories)).toBe(false)
+      expect(isCategoryServiceFlagged('cat-legacy', 'root', categories, subcategories)).toBe(false)
+    })
+
+    it('returns false when no category is selected (root/empty/null)', () => {
+      expect(isCategoryServiceFlagged('root', 'root', categories, subcategories)).toBe(false)
+      expect(isCategoryServiceFlagged(null, undefined, categories, subcategories)).toBe(false)
+    })
   })
 })

@@ -165,11 +165,19 @@
         <!-- Section 4: Pricing & Financials / Inventory -->
         <div class="space-y-4 pt-4 border-t border-muted">
           <h3 class="text-sm font-bold text-highlighted pb-2 border-b border-muted">
-            {{ isLab ? ($t('products.sec_financial_pricing_lab') || 'Pricing & Financials') : ($t('products.sec_financial_pricing') || 'Pricing & Inventory') }}
+            {{ hideStockFields ? ($t('products.sec_financial_pricing_lab') || 'Pricing & Financials') : ($t('products.sec_financial_pricing') || 'Pricing & Inventory') }}
           </h3>
 
+          <div
+            v-if="isServiceCategory && !isLab"
+            class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-500/10 border border-indigo-200/80 dark:border-indigo-500/25 text-xs font-medium text-indigo-800 dark:text-indigo-300"
+          >
+            <UIcon name="i-heroicons-information-circle" class="w-4 h-4 shrink-0 text-indigo-500" />
+            <span>{{ $t('products.service_category_stock_notice') || 'Stock and inventory fields are not required because the selected category is marked as a Service.' }}</span>
+          </div>
+
           <!-- KPI Summary Cards -->
-          <div class="grid grid-cols-1 gap-4" :class="{ 'sm:grid-cols-2': !isLab }">
+          <div class="grid grid-cols-1 gap-4" :class="{ 'sm:grid-cols-2': !hideStockFields }">
             <div class="p-4 rounded-xl border border-muted bg-muted flex items-center justify-between">
               <div class="space-y-0.5">
                 <span class="text-[10px] text-dimmed font-bold uppercase tracking-wider">{{ $t('products.profit_margin') || 'Gross Profit Margin' }}</span>
@@ -182,7 +190,7 @@
               </div>
             </div>
 
-            <div v-if="!isLab" class="p-4 rounded-xl border border-muted bg-muted flex items-center justify-between">
+            <div v-if="!hideStockFields" class="p-4 rounded-xl border border-muted bg-muted flex items-center justify-between">
               <div class="space-y-0.5">
                 <span class="text-[10px] text-dimmed font-bold uppercase tracking-wider">{{ $t('products.available_stock') || 'Available Inventory' }}</span>
                 <h5 class="text-xl font-black text-info">
@@ -228,7 +236,7 @@
               />
             </UFormField>
 
-            <template v-if="!isLab">
+            <template v-if="!hideStockFields">
               <UFormField :error="errors.stock || undefined" :label="$t('products.stock') || 'Total Stock'">
                 <UInput
                   v-model.number="form.stock"
@@ -253,7 +261,7 @@
             </template>
           </div>
 
-          <div v-if="!isLab" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div v-if="!hideStockFields" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <UFormField :label="$t('products.storage_condition') || 'Storage Condition'">
               <UInput v-model="form.storage_condition" placeholder="e.g. 2-8°C, -20°C, Room Temp" size="md" class="w-full" />
             </UFormField>
@@ -333,6 +341,7 @@ import { useAppToast } from '../../../composables/useAppToast'
 import { useDomainLabels } from '../../../composables/useDomainLabels'
 import { useAuthEngine } from '../../../features/auth/composables/useAuthEngine'
 import { useCategoryEngine } from '../../category/composables/useCategoryEngine'
+import { isCategoryServiceFlagged } from '../composables/useProductEngine'
 
 const { t, locale } = useI18n()
 const { dl, isLab } = useDomainLabels()
@@ -418,6 +427,24 @@ const extractVal = (val: any): string => {
   if (typeof val === 'object' && 'value' in val) return String(val.value)
   return String(val)
 }
+
+const isServiceCategory = computed(() =>
+  isCategoryServiceFlagged(
+    extractVal(selectedCategoryId.value),
+    extractVal(form.subcategory_id),
+    props.categories || [],
+    subcategoryList.value
+  )
+)
+
+const hideStockFields = computed(() => isLab.value || isServiceCategory.value)
+
+watch(isServiceCategory, (isService) => {
+  if (isService) {
+    errors.stock = ''
+    errors.reserve_stock = ''
+  }
+})
 
 const categoryOptions = computed(() => {
   const list = props.categories || []
@@ -594,7 +621,7 @@ const submitForm = async () => {
     isValid = false
   }
 
-  if (isLab.value) {
+  if (hideStockFields.value) {
     form.stock = 0
     form.reserve_stock = 0
   } else {
@@ -654,16 +681,16 @@ const submitForm = async () => {
     subcategory_id: finalSubcategoryId,
     selling_price: Number(form.selling_price || 0),
     cost: Number(form.cost || 0),
-    stock: isLab.value ? 0 : Number(form.stock || 0),
-    reserve_stock: isLab.value ? 0 : Number(form.reserve_stock || 0),
+    stock: hideStockFields.value ? 0 : Number(form.stock || 0),
+    reserve_stock: hideStockFields.value ? 0 : Number(form.reserve_stock || 0),
     unit: form.unit,
     description: form.description || '',
     image_url: uploadedImageUrl || null,
     is_active: form.is_active,
     remark: form.remark || '',
-    leadtime: form.leadtime || '',
+    leadtime: hideStockFields.value ? '' : (form.leadtime || ''),
     sample_type_volum: isSimplifiedCompany.value ? '' : (form.sample_type_volum || ''),
-    storage_condition: form.storage_condition || '',
+    storage_condition: hideStockFields.value ? '' : (form.storage_condition || ''),
     collection_remark: isSimplifiedCompany.value ? '' : (form.collection_remark || ''),
     principle: isSimplifiedCompany.value ? '' : (form.principle || ''),
     method: isSimplifiedCompany.value ? '' : (form.method || ''),

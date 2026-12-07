@@ -5,6 +5,32 @@ import { useAuthEngine } from '../../auth/composables/useAuthEngine'
 import { useDebounce } from '../../../composables/useDebounce'
 import { useApiFetch } from '../../../composables/useApiFetch'
 
+export const isCategoryServiceFlagged = (
+  selectedCategoryId: string | null | undefined,
+  selectedSubcategoryId: string | null | undefined,
+  categories: Array<{ id: string; service_flg?: boolean }> = [],
+  subcategories: Array<{ id: string; service_flg?: boolean }> = []
+): boolean => {
+  const normalizedCatId = selectedCategoryId && selectedCategoryId !== 'root' ? selectedCategoryId : null
+  const normalizedSubcatId = selectedSubcategoryId && selectedSubcategoryId !== 'root' ? selectedSubcategoryId : null
+
+  if (normalizedSubcatId) {
+    const matchedSub = subcategories.find(c => c.id === normalizedSubcatId)
+    if (matchedSub?.service_flg) {
+      return true
+    }
+  }
+
+  if (normalizedCatId) {
+    const matchedCat = categories.find(c => c.id === normalizedCatId)
+    if (matchedCat?.service_flg) {
+      return true
+    }
+  }
+
+  return false
+}
+
 export const useProductEngine = () => {
   const { session } = useAuthEngine()
   const { apiFetch } = useApiFetch()
