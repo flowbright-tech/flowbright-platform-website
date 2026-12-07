@@ -145,6 +145,7 @@ describe('Category Engine API & Logic', () => {
       parent_id: '',
       level: 0,
       is_active: true,
+      service_flg: true,
       sort_order: 1,
       image_url: ''
     }
@@ -172,7 +173,8 @@ describe('Category Engine API & Logic', () => {
     })
 
     const updateData = {
-      name_en: 'Packaging Updated'
+      name_en: 'Packaging Updated',
+      service_flg: false
     }
 
     const { updateCategory } = useCategoryEngine()

@@ -27,6 +27,24 @@
 
 
 
+        <!-- Service Flag Column -->
+        <template #service_flg-cell="{ row }">
+          <span
+            v-if="row.original.service_flg"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-800 border border-indigo-400/50 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-400/40"
+          >
+            <UIcon name="i-heroicons-wrench-screwdriver" class="w-3.5 h-3.5" />
+            {{ $t('categories.type_service') || 'Service' }}
+          </span>
+          <span
+            v-else
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200/80 dark:bg-slate-800/80 dark:text-slate-400 dark:border-slate-700"
+          >
+            <UIcon name="i-heroicons-cube" class="w-3.5 h-3.5" />
+            {{ $t('categories.type_standard') || 'Stock Item' }}
+          </span>
+        </template>
+
         <!-- Sort Order Column -->
         <template #sort_order-cell="{ row }">
           <span class="text-slate-600 dark:text-slate-400 text-xs font-mono">
@@ -123,6 +141,7 @@ const columns = computed(() => [
   { accessorKey: 'image_url', header: '' },
   { accessorKey: 'name_en', header: t('categories.col_name_en') || 'Name (EN)' },
   { accessorKey: 'name_th', header: t('categories.col_name_th') || 'Name (TH)' },
+  { accessorKey: 'service_flg', header: t('categories.col_service_flg') || 'Category Type' },
   { accessorKey: 'sort_order', header: t('categories.col_sort_order') || 'Sort Order' },
   { accessorKey: 'is_active', header: t('categories.col_status') || 'Status' },
   { accessorKey: 'created_at', header: t('categories.col_created_at') || 'Created Date' },

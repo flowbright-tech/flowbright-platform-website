@@ -72,6 +72,15 @@
               </label>
               <USwitch v-model="form.is_active" color="primary" />
             </div>
+
+            <div class="flex items-start pt-2">
+              <UCheckbox
+                v-model="form.service_flg"
+                color="primary"
+                :label="$t('categories.service_flg') || 'Service Category (No Stock Required)'"
+                :description="$t('categories.service_flg_hint') || 'Products under this category do not track inventory or stock quantities.'"
+              />
+            </div>
           </div>
         </div>
 
@@ -103,7 +112,7 @@
                 <UIcon name="i-heroicons-photo" class="w-4 h-4 text-primary-500" />
                 {{ $t('categories.uploaded_preview') || 'Image Preview' }}
               </span>
-              <UButton color="rose" variant="ghost" icon="i-heroicons-trash" size="xs" @click="form.image_url = ''">
+              <UButton color="error" variant="ghost" icon="i-heroicons-trash" size="xs" @click="form.image_url = ''">
                 {{ $t('categories.remove_image') || 'Remove' }}
               </UButton>
             </div>
@@ -115,7 +124,7 @@
 
         <!-- Action buttons -->
         <div class="flex items-center justify-end gap-3 pt-6 border-t border-slate-100 dark:border-slate-800">
-          <UButton type="button" color="gray" variant="ghost" @click="$emit('cancel')">
+          <UButton type="button" color="neutral" variant="ghost" @click="$emit('cancel')">
             {{ $t('common.cancel') }}
           </UButton>
           <UButton type="submit" color="primary" class="px-6 font-semibold" :loading="isLoading || isUploadingImage">
@@ -156,6 +165,7 @@ const form = reactive({
   name_th: '',
   parent_id: 'root',
   is_active: true,
+  service_flg: false,
   sort_order: 0,
   image_url: ''
 })
@@ -190,6 +200,7 @@ watch(() => props.categoryToEdit, (newVal) => {
     form.name_th = newVal.name_th || ''
     form.parent_id = newVal.parent_id || 'root'
     form.is_active = newVal.is_active
+    form.service_flg = Boolean(newVal.service_flg)
     form.sort_order = newVal.sort_order || 0
     form.image_url = newVal.image_url || ''
   }
@@ -271,6 +282,7 @@ const submitForm = async () => {
     parent_id: mappedParentId,
     level: calculatedLevel,
     is_active: form.is_active,
+    service_flg: Boolean(form.service_flg),
     sort_order: form.sort_order,
     image_url: uploadedImageUrl || null
   }

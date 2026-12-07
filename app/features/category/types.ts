@@ -6,6 +6,7 @@ export interface Category {
   parent_id?: string | null
   level: number
   is_active: boolean
+  service_flg?: boolean
   sort_order: number
   image_url?: string | null
   created_by?: string | null
@@ -20,6 +21,7 @@ export interface CategoryFormData {
   parent_id?: string | null
   level: number
   is_active: boolean
+  service_flg: boolean
   sort_order: number
   image_url?: string | null
 }
