@@ -71,4 +71,20 @@ describe('useNavigation Composable', () => {
     const reportItem = navItems.value.find(item => item.key === 'reports')
     expect(reportItem).toBeUndefined()
   })
+
+  it('should display AI Business Insight navigation item for admin role', () => {
+    setUserRole('admin')
+    const { navItems } = useNavigation()
+    const aiItem = navItems.value.find(item => item.key === 'ai_insights')
+    expect(aiItem).toBeDefined()
+    expect(aiItem?.to).toBe('/ai-insights')
+    expect(aiItem?.labelKey).toBe('nav.ai_insights')
+  })
+
+  it('should hide AI Business Insight navigation item for non-admin user role', () => {
+    setUserRole('user')
+    const { navItems } = useNavigation()
+    const aiItem = navItems.value.find(item => item.key === 'ai_insights')
+    expect(aiItem).toBeUndefined()
+  })
 })

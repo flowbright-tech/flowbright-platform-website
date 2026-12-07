@@ -96,6 +96,16 @@ export const useNavigation = () => {
       })
     }
 
+    // Admin only: AI Business Insight
+    if (isAdmin.value) {
+      items.push({
+        key: 'ai_insights',
+        labelKey: 'nav.ai_insights',
+        icon: 'i-heroicons-sparkles',
+        to: localePath('/ai-insights')
+      })
+    }
+
     // Admin only: Audit Logs
     if (isAdmin.value) {
       items.push({
