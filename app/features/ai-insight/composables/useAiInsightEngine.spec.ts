@@ -156,6 +156,15 @@ describe('AI Business Insight Engine', () => {
   })
 
   describe('fetchInsights API integration', () => {
+    it('does not call API on initialization until fetchInsights is explicitly invoked', () => {
+      const engine = useAiInsightEngine('th')
+      engine.clearInsights()
+
+      expect(mockFetch).not.toHaveBeenCalled()
+      expect(engine.hasAnalyzed.value).toBe(false)
+      expect(engine.items.value).toHaveLength(0)
+    })
+
     it('fetches AI stock consultation with lang, stockitemtotal, and optional days', async () => {
       mockFetch.mockResolvedValue({
         ok: true,
@@ -182,7 +191,16 @@ describe('AI Business Insight Engine', () => {
           })
         })
       )
+      expect(engine.hasAnalyzed.value).toBe(true)
+      expect(engine.analyzedDays.value).toBe(30)
       expect(engine.items.value).toHaveLength(2)
+      expect(engine.priorityCounts.value).toEqual({
+        all: 2,
+        critical: 0,
+        high: 1,
+        medium: 1,
+        low: 0
+      })
       expect(engine.pagination.value?.total).toBe(2)
       expect(engine.errorMsg.value).toBeNull()
     })

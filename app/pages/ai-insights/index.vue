@@ -44,24 +44,15 @@
         </div>
       </div>
 
-      <!-- Query & Filter Controls -->
+      <!-- Query Configuration Card (Manual Trigger Only) -->
       <AiInsightFilterBar
         :lang="lang"
         :stock-item-total="stockItemTotal"
         :days="days"
-        :search-query="searchQuery"
-        :selected-priority="selectedPriority"
-        :view-mode="viewMode"
         :is-loading="isLoading"
-        :has-results="items.length > 0"
-        :filtered-count="filteredItems.length"
-        :total-count="items.length"
-        @update:lang="handleLangChange"
+        @update:lang="(val) => (lang = val)"
         @update:stock-item-total="(val) => (stockItemTotal = val)"
         @update:days="(val) => (days = val)"
-        @update:search-query="(val) => (searchQuery = val)"
-        @update:selected-priority="(val) => (selectedPriority = val)"
-        @update:view-mode="(val) => (viewMode = val)"
         @analyze="fetchInsights()"
       />
 
@@ -146,7 +137,20 @@
         <AiInsightSummaryCards
           :summary="summary"
           :pagination-total="pagination?.total"
-          :days="days"
+          :days="analyzedDays"
+        />
+
+        <!-- Dedicated Results Filter & View Switcher Toolbar -->
+        <AiInsightResultsToolbar
+          :search-query="searchQuery"
+          :selected-priority="selectedPriority"
+          :view-mode="viewMode"
+          :priority-counts="priorityCounts"
+          :filtered-count="filteredItems.length"
+          :total-count="items.length"
+          @update:search-query="(val) => (searchQuery = val)"
+          @update:selected-priority="(val) => (selectedPriority = val)"
+          @update:view-mode="(val) => (viewMode = val)"
         />
 
         <AiInsightCardList
@@ -179,7 +183,36 @@
         </div>
       </template>
 
-      <!-- Empty State (Success with 0 Items) -->
+      <!-- Ready State Before First Manual Analysis -->
+      <div
+        v-else-if="!hasAnalyzed && !errorMsg"
+        class="glass-panel rounded-2xl p-10 sm:p-14 text-center space-y-4"
+      >
+        <div class="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 flex items-center justify-center mx-auto">
+          <UIcon name="i-heroicons-sparkles" class="w-7 h-7" />
+        </div>
+        <div class="space-y-1.5 max-w-lg mx-auto">
+          <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">
+            {{ $t('ai_insights.ready_title') }}
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+            {{ $t('ai_insights.ready_desc') }}
+          </p>
+        </div>
+        <div class="pt-1">
+          <UButton
+            color="primary"
+            size="md"
+            icon="i-heroicons-sparkles"
+            class="px-6 rounded-xl font-bold shadow-md shadow-indigo-500/20"
+            @click="fetchInsights()"
+          >
+            {{ $t('ai_insights.analyze_btn') }}
+          </UButton>
+        </div>
+      </div>
+
+      <!-- Empty State (Analyzed Successfully with 0 Items) -->
       <div
         v-else-if="!errorMsg"
         class="glass-panel rounded-2xl p-12 text-center space-y-3"
@@ -199,7 +232,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLocalePath } from '#imports'
 import { useAuthEngine } from '../../features/auth/composables/useAuthEngine'
@@ -207,6 +240,7 @@ import { useAiInsightEngine } from '../../features/ai-insight/composables/useAiI
 import type { AiConsultLang } from '../../features/ai-insight/types'
 import AiInsightFilterBar from '../../features/ai-insight/components/AiInsightFilterBar.vue'
 import AiInsightSummaryCards from '../../features/ai-insight/components/AiInsightSummaryCards.vue'
+import AiInsightResultsToolbar from '../../features/ai-insight/components/AiInsightResultsToolbar.vue'
 import AiInsightCardList from '../../features/ai-insight/components/AiInsightCardList.vue'
 
 const { locale } = useI18n()
@@ -220,7 +254,10 @@ const {
   filteredItems,
   pagination,
   summary,
+  priorityCounts,
   isLoading,
+  hasAnalyzed,
+  analyzedDays,
   errorMsg,
   errorStatusCode,
   lastUpdatedAt,
@@ -248,32 +285,14 @@ const formattedUpdatedAt = computed(() => {
   }
 })
 
-const handleLangChange = (newLang: AiConsultLang) => {
-  if (lang.value === newLang) return
-  lang.value = newLang
-  if (isAdmin.value) {
-    fetchInsights({ lang: newLang })
-  }
-}
-
 const resetClientFilters = () => {
   searchQuery.value = ''
   selectedPriority.value = 'all'
 }
 
+// Sync default consultation language when site locale changes (without auto-calling API)
 watch(locale, (newLocale) => {
   const mapped: AiConsultLang = newLocale === 'en' ? 'en' : 'th'
-  if (lang.value !== mapped) {
-    lang.value = mapped
-    if (isAdmin.value) {
-      fetchInsights({ lang: mapped })
-    }
-  }
-})
-
-onMounted(() => {
-  if (isAdmin.value) {
-    fetchInsights()
-  }
+  lang.value = mapped
 })
 </script>

@@ -134,6 +134,8 @@ export const useAiInsightEngine = (initialLang: AiConsultLang = 'th') => {
   const items = useState<AiStockConsultItem[]>('srp_ai_insights_items', () => [])
   const pagination = useState<AiStockConsultPagination | null>('srp_ai_insights_pagination', () => null)
   const isLoading = useState<boolean>('srp_ai_insights_loading', () => false)
+  const hasAnalyzed = useState<boolean>('srp_ai_insights_has_analyzed', () => false)
+  const analyzedDays = useState<number>('srp_ai_insights_analyzed_days', () => 0)
   const errorMsg = useState<string | null>('srp_ai_insights_error', () => null)
   const errorStatusCode = useState<number | null>('srp_ai_insights_error_status', () => null)
   const lastUpdatedAt = useState<string | null>('srp_ai_insights_updated_at', () => null)
@@ -148,6 +150,8 @@ export const useAiInsightEngine = (initialLang: AiConsultLang = 'th') => {
   const clearInsights = () => {
     items.value = []
     pagination.value = null
+    hasAnalyzed.value = false
+    analyzedDays.value = 0
     errorMsg.value = null
     errorStatusCode.value = null
     lastUpdatedAt.value = null
@@ -203,6 +207,8 @@ export const useAiInsightEngine = (initialLang: AiConsultLang = 'th') => {
       }
 
       items.value = json.data
+      hasAnalyzed.value = true
+      analyzedDays.value = Number(params.get('days')) || 0
       pagination.value = json.pagination ?? {
         hasMore: false,
         limit: Number(params.get('stockitemtotal')) || DEFAULT_STOCK_ITEM_TOTAL,
@@ -249,6 +255,21 @@ export const useAiInsightEngine = (initialLang: AiConsultLang = 'th') => {
 
   const summary = computed(() => calculateInsightSummary(items.value))
 
+  const priorityCounts = computed<Record<PriorityFilter, number>>(() => {
+    const counts: Record<PriorityFilter, number> = {
+      all: items.value.length,
+      critical: 0,
+      high: 0,
+      medium: 0,
+      low: 0
+    }
+    for (const item of items.value) {
+      const tier = normalizePriorityLevel(item.priority_level)
+      counts[tier]++
+    }
+    return counts
+  })
+
   if (import.meta.client) {
     watch(() => session.value?.token, (newToken) => {
       if (!newToken) {
@@ -262,7 +283,10 @@ export const useAiInsightEngine = (initialLang: AiConsultLang = 'th') => {
     filteredItems,
     pagination,
     summary,
+    priorityCounts,
     isLoading,
+    hasAnalyzed,
+    analyzedDays,
     errorMsg,
     errorStatusCode,
     lastUpdatedAt,
