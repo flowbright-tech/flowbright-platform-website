@@ -16,7 +16,7 @@ export const useBomEngine = () => {
   const errorMsg = useState<string | null>('srp_boms_error', () => null)
 
   const searchQuery = ref('')
-  const debouncedSearchQuery = useDebounce(searchQuery, 500)
+  const debouncedSearchQuery = useDebounce(searchQuery)
   const currentPage = ref(1)
   const pageSize = ref(10)
 

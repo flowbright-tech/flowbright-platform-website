@@ -228,6 +228,7 @@ import type { Product } from '../../product/types'
 import { useApiFetch } from '../../../composables/useApiFetch'
 import { useImageUpload } from '../../../composables/useImageUpload'
 import { useAppToast } from '../../../composables/useAppToast'
+import { useDebounceFn } from '../../../composables/useDebounce'
 
 const { t, locale } = useI18n()
 const { apiFetch } = useApiFetch()
@@ -308,20 +309,9 @@ const fetchProductOptions = async (query: string) => {
   }
 }
 
-// Simple debounce helper
-function debounce(fn: Function, delay = 300) {
-  let timeoutId: any
-  return (...args: any[]) => {
-    clearTimeout(timeoutId)
-    timeoutId = setTimeout(() => {
-      fn(...args)
-    }, delay)
-  }
-}
-
-const debouncedFetchProductOptions = debounce((query: string) => {
+const debouncedFetchProductOptions = useDebounceFn((query: string) => {
   fetchProductOptions(query)
-}, 300)
+})
 
 watch(productSearchQuery, (newVal) => {
   debouncedFetchProductOptions(newVal)

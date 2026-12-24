@@ -225,7 +225,7 @@ export const useOrderEngine = () => {
   const paymentChannelFilter = ref('')
   const startDate = ref('')
   const endDate = ref('')
-  const debouncedSearchQuery = useDebounce(searchQuery, 500)
+  const debouncedSearchQuery = useDebounce(searchQuery)
   const currentPage = ref(1)
   const pageSize = ref(10)
 

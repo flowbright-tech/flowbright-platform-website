@@ -414,6 +414,7 @@ import { calculateItemSubtotal, calculateOrderSummary, calculateOrderTotal, getT
 import { useAuthEngine } from '../../auth/composables/useAuthEngine'
 import { useApiFetch } from '../../../composables/useApiFetch'
 import { useAppToast } from '../../../composables/useAppToast'
+import { useDebounceFn } from '../../../composables/useDebounce'
 import type { Customer } from '../../customer/types'
 import type { Package } from '../../package/types'
 
@@ -535,17 +536,6 @@ const statusOptions = computed(() => [
   { value: 'cancelled', label: t('orders.status_cancelled') || 'Cancelled' }
 ])
 
-// Debounce helper
-function debounce(fn: Function, delay = 300) {
-  let timeoutId: any
-  return (...args: any[]) => {
-    clearTimeout(timeoutId)
-    timeoutId = setTimeout(() => {
-      fn(...args)
-    }, delay)
-  }
-}
-
 // Dynamic Customer API Query (Shows Customer Code + Name)
 const fetchCustomerOptions = async (query: string) => {
   isSearchingCustomers.value = true
@@ -581,10 +571,10 @@ const fetchCustomerOptions = async (query: string) => {
   }
 }
 
-const debouncedFetchCustomerOptions = debounce((query: string) => {
+const debouncedFetchCustomerOptions = useDebounceFn((query: string) => {
   if (isSimplifiedCompany.value) return
   fetchCustomerOptions(query)
-}, 300)
+})
 
 watch(customerSearchQuery, (newVal) => {
   if (isSimplifiedCompany.value) return
@@ -632,9 +622,9 @@ const fetchPackageOptions = async (query: string) => {
   }
 }
 
-const debouncedFetchPackageOptions = debounce((query: string) => {
+const debouncedFetchPackageOptions = useDebounceFn((query: string) => {
   fetchPackageOptions(query)
-}, 300)
+})
 
 watch(packageSearchQuery, (newVal) => {
   debouncedFetchPackageOptions(newVal)

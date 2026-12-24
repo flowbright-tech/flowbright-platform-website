@@ -250,6 +250,7 @@ import type { Bom, BomFormData, BomItem } from '../types'
 import type { Product } from '../../product/types'
 import { useApiFetch } from '../../../composables/useApiFetch'
 import { useAppToast } from '../../../composables/useAppToast'
+import { useDebounceFn } from '../../../composables/useDebounce'
 
 const { t, locale } = useI18n()
 const { apiFetch } = useApiFetch()
@@ -376,24 +377,13 @@ const fetchQuickAddOptions = async (query: string) => {
   }
 }
 
-// Debounce helper function
-function debounce(fn: Function, delay = 300) {
-  let timeoutId: any
-  return (...args: any[]) => {
-    clearTimeout(timeoutId)
-    timeoutId = setTimeout(() => {
-      fn(...args)
-    }, delay)
-  }
-}
-
-const debouncedFetchProductOptions = debounce((query: string) => {
+const debouncedFetchProductOptions = useDebounceFn((query: string) => {
   fetchProductOptions(query)
-}, 300)
+})
 
-const debouncedFetchQuickAddOptions = debounce((query: string) => {
+const debouncedFetchQuickAddOptions = useDebounceFn((query: string) => {
   fetchQuickAddOptions(query)
-}, 300)
+})
 
 // Watch search queries (no immediate: true to avoid calling API twice on mount!)
 watch(productSearchQuery, (newVal) => {

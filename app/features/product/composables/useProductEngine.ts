@@ -42,7 +42,7 @@ export const useProductEngine = () => {
   const errorMsg = useState<string | null>('srp_products_error', () => null)
 
   const searchQuery = ref('')
-  const debouncedSearchQuery = useDebounce(searchQuery, 500)
+  const debouncedSearchQuery = useDebounce(searchQuery)
   const currentPage = ref(1)
   const pageSize = ref(10)
 
