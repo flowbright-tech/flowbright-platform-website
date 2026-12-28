@@ -97,6 +97,52 @@ export const useAuthEngine = () => {
     return r.includes('admin') || r.includes('manager') || r === 'system administrator' || r === ''
   })
 
+  const isBomEnabled = computed(() => {
+    initializeFromStorage()
+    const raw: unknown =
+      companyProfileState.value?.bom_flg ??
+      userProfileState.value?.company?.bom_flg ??
+      userProfileState.value?.bom_flg
+    if (raw === undefined || raw === null) return true
+    if (typeof raw === 'string') {
+      const normalized = raw.trim().toLowerCase()
+      return normalized !== 'false' && normalized !== '0' && normalized !== 'n' && normalized !== 'no'
+    }
+    return Boolean(raw)
+  })
+
+  const setBomFlg = (enabled: boolean) => {
+    if (!companyProfileState.value) {
+      companyProfileState.value = {
+        id: 'comp-01',
+        name_th: 'บริษัท ตัวอย่าง จำกัด',
+        name_en: 'Flow Bright Co., Ltd.',
+        tax_id: '0105566778899',
+        phone: '02-123-4567',
+        email: 'contact@flowbright.co',
+        address_th: 'กรุงเทพมหานคร',
+        address_en: 'Bangkok, Thailand',
+        plan: 'enterprise',
+        status: 'active',
+        image_url: '',
+        company_type: 'standard',
+        bom_flg: enabled,
+        credit_card_percent_charge: 3,
+        credit_card_charge_percent: 3,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      }
+    } else {
+      companyProfileState.value = {
+        ...companyProfileState.value,
+        bom_flg: enabled
+      }
+    }
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem('srp_company_profile', JSON.stringify(companyProfileState.value))
+    }
+  }
+
   const setCompanyType = (type: 'lab' | 'standard' | 'store' | 'logistic' | 'logistics' | 'pos' | 'linebot' | 'line_bot' | 'line-bot' | string) => {
     if (!companyProfileState.value) {
       companyProfileState.value = {
@@ -363,6 +409,8 @@ export const useAuthEngine = () => {
     isSimplifiedCompany,
     isLogisticOrPos: isSimplifiedCompany,
     isAdmin,
+    isBomEnabled,
+    setBomFlg,
     setCompanyType,
     setUserRole
   }

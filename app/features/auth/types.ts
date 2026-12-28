@@ -29,6 +29,7 @@ export interface CompanyProfile {
   status: string
   image_url: string
   company_type?: 'lab' | 'standard' | 'store' | 'logistic' | 'logistics' | 'pos' | 'linebot' | 'line_bot' | 'line-bot' | string
+  bom_flg?: boolean
   credit_card_percent_charge?: number
   credit_card_charge_percent?: number
   website?: string
@@ -46,6 +47,7 @@ export interface UserProfile {
   role: string
   phone: string
   is_active: boolean
+  bom_flg?: boolean
   prefix_th: string
   prefix_en: string
   gender: string

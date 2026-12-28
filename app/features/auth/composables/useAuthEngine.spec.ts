@@ -145,6 +145,59 @@ describe('Auth Engine & Tenant Memory Cleansing', () => {
     expect(isAdmin.value).toBe(true)
   })
 
+  it('should evaluate isBomEnabled correctly based on company bom_flg', () => {
+    const { login, setBomFlg, loginWithProfile, isBomEnabled } = useAuthEngine()
+    login('admin@flowbright.co', 'mock-token', MOCK_TENANTS[0]!.id)
+    expect(isBomEnabled.value).toBe(true)
+
+    setBomFlg(false)
+    expect(isBomEnabled.value).toBe(false)
+
+    setBomFlg(true)
+    expect(isBomEnabled.value).toBe(true)
+
+    const company = {
+      id: 'comp-nobom',
+      name_th: 'บริษัท ไม่มี BOM จำกัด',
+      name_en: 'No BOM Co., Ltd.',
+      tax_id: '0105566778800',
+      phone: '02-000-0000',
+      email: 'info@nobom.co',
+      address_th: 'กรุงเทพ',
+      address_en: 'Bangkok',
+      plan: 'pro',
+      status: 'active',
+      image_url: '',
+      company_type: 'standard',
+      bom_flg: false,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z'
+    }
+    loginWithProfile(
+      'jwt-nobom',
+      {
+        id: 'usr-1',
+        company_id: company.id,
+        first_name_th: 'แอดมิน',
+        last_name_th: 'ทดสอบ',
+        first_name_en: 'Admin',
+        last_name_en: 'Test',
+        role: 'admin',
+        phone: '081-000-0000',
+        is_active: true,
+        prefix_th: 'คุณ',
+        prefix_en: 'Mr.',
+        gender: 'male',
+        email: 'admin@nobom.co',
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        company
+      },
+      company
+    )
+    expect(isBomEnabled.value).toBe(false)
+  })
+
   describe('validatePasswordRules', () => {
     it('should reject passwords shorter than 6 characters', () => {
       const { minLength, isValid } = validatePasswordRules('Ab1')

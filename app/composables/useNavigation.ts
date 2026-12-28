@@ -12,7 +12,7 @@ export interface NavItem {
 
 export const useNavigation = () => {
   const localePath = useLocalePath()
-  const { isLab, isAdmin, isLogistic, isPos, isLinebot, isSimplifiedCompany } = useAuthEngine()
+  const { isLab, isAdmin, isBomEnabled, isLogistic, isPos, isLinebot, isSimplifiedCompany } = useAuthEngine()
 
   const navItems = computed<NavItem[]>(() => {
     const items: NavItem[] = [
@@ -46,36 +46,43 @@ export const useNavigation = () => {
 
     // Requirement 4: Only admin can view/manage products/tests master
     if (isAdmin.value) {
+      const productMasterChildren: NavItem[] = [
+        {
+          key: 'categories',
+          labelKey: isLab.value ? 'nav.test_categories' : 'nav.categories',
+          icon: 'i-heroicons-tag',
+          to: localePath('/categories')
+        },
+        {
+          key: 'products',
+          labelKey: isLab.value ? 'nav.tests' : 'nav.products',
+          icon: isLab.value ? 'i-heroicons-beaker' : 'i-heroicons-shopping-bag',
+          to: localePath('/products')
+        }
+      ]
+
+      // Hide BOM menu when company bom_flg is false
+      if (isBomEnabled.value) {
+        productMasterChildren.push({
+          key: 'boms',
+          labelKey: 'nav.boms',
+          icon: 'i-heroicons-cog-8-tooth',
+          to: localePath('/boms')
+        })
+      }
+
+      productMasterChildren.push({
+        key: 'packages',
+        labelKey: 'nav.packages',
+        icon: 'i-heroicons-gift',
+        to: localePath('/packages')
+      })
+
       items.push({
         key: 'product_master',
         labelKey: isLab.value ? 'nav.test_master' : 'nav.product_master',
         icon: isLab.value ? 'i-heroicons-beaker' : 'i-heroicons-shopping-bag',
-        children: [
-          {
-            key: 'categories',
-            labelKey: isLab.value ? 'nav.test_categories' : 'nav.categories',
-            icon: 'i-heroicons-tag',
-            to: localePath('/categories')
-          },
-          {
-            key: 'products',
-            labelKey: isLab.value ? 'nav.tests' : 'nav.products',
-            icon: isLab.value ? 'i-heroicons-beaker' : 'i-heroicons-shopping-bag',
-            to: localePath('/products')
-          },
-          {
-            key: 'boms',
-            labelKey: 'nav.boms',
-            icon: 'i-heroicons-cog-8-tooth',
-            to: localePath('/boms')
-          },
-          {
-            key: 'packages',
-            labelKey: 'nav.packages',
-            icon: 'i-heroicons-gift',
-            to: localePath('/packages')
-          }
-        ]
+        children: productMasterChildren
       })
     }
 
@@ -126,6 +133,7 @@ export const useNavigation = () => {
     isPos,
     isLinebot,
     isSimplifiedCompany,
-    isAdmin
+    isAdmin,
+    isBomEnabled
   }
 }

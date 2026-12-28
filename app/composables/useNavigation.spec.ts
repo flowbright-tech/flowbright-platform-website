@@ -87,4 +87,29 @@ describe('useNavigation Composable', () => {
     const aiItem = navItems.value.find(item => item.key === 'ai_insights')
     expect(aiItem).toBeUndefined()
   })
+
+  it('should show boms submenu item when bom_flg is true or omitted', () => {
+    const { setBomFlg } = useAuthEngine()
+    setUserRole('admin')
+    setBomFlg(true)
+    const { navItems } = useNavigation()
+    const productMaster = navItems.value.find(item => item.key === 'product_master')
+    const bomItem = productMaster?.children?.find(child => child.key === 'boms')
+    expect(bomItem).toBeDefined()
+    expect(bomItem?.to).toBe('/boms')
+  })
+
+  it('should hide boms submenu item when bom_flg is false', () => {
+    const { setBomFlg } = useAuthEngine()
+    setUserRole('admin')
+    setBomFlg(false)
+    const { navItems } = useNavigation()
+    const productMaster = navItems.value.find(item => item.key === 'product_master')
+    const bomItem = productMaster?.children?.find(child => child.key === 'boms')
+    expect(bomItem).toBeUndefined()
+    // Other product master items remain visible
+    expect(productMaster?.children?.find(child => child.key === 'categories')).toBeDefined()
+    expect(productMaster?.children?.find(child => child.key === 'products')).toBeDefined()
+    expect(productMaster?.children?.find(child => child.key === 'packages')).toBeDefined()
+  })
 })

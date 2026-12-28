@@ -1,13 +1,17 @@
 <template>
   <div class="space-y-6 max-w-7xl mx-auto">
-    <!-- Non-Admin Permission Restriction Banner -->
-    <div v-if="!isAdmin" class="p-8 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-center space-y-4 shadow-sm">
+    <!-- Non-Admin or BOM Disabled Restriction Banner -->
+    <div v-if="!isAdmin || !isBomEnabled" class="p-8 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-center space-y-4 shadow-sm">
       <UIcon name="i-heroicons-lock-closed" class="w-12 h-12 text-amber-500 mx-auto" />
       <h2 class="text-xl font-bold text-slate-900 dark:text-white">
-        {{ locale === 'th' ? 'ไม่มีสิทธิ์เข้าถึงส่วนนี้' : 'Access Restricted' }}
+        {{ !isBomEnabled
+          ? (locale === 'th' ? 'ไม่เปิดใช้งานเมนูสูตรประกอบ (BOM)' : 'BOM Module Disabled')
+          : (locale === 'th' ? 'ไม่มีสิทธิ์เข้าถึงส่วนนี้' : 'Access Restricted') }}
       </h2>
       <p class="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
-        {{ locale === 'th' ? 'การจัดการสูตรประกอบ/BOM สงวนสิทธิ์เฉพาะผู้ใช้งานระดับ Admin เท่านั้น' : 'BOM management is restricted to Admin users only.' }}
+        {{ !isBomEnabled
+          ? (locale === 'th' ? 'ฟีเจอร์การจัดการสูตรประกอบ (BOM) ถูกปิดใช้งานสำหรับองค์กรนี้' : 'Bill of Materials (BOM) management is disabled for this organization.')
+          : (locale === 'th' ? 'การจัดการสูตรประกอบ/BOM สงวนสิทธิ์เฉพาะผู้ใช้งานระดับ Admin เท่านั้น' : 'BOM management is restricted to Admin users only.') }}
       </p>
       <UButton color="neutral" variant="outline" :to="localePath('/')" class="font-bold">
         {{ locale === 'th' ? 'กลับไปยังหน้าแรก' : 'Return to Dashboard' }}
@@ -115,7 +119,7 @@ import type { Bom } from '../../features/bom/types'
 const router = useRouter()
 const localePath = useLocalePath()
 const { locale } = useI18n()
-const { isAdmin } = useAuthEngine()
+const { isAdmin, isBomEnabled } = useAuthEngine()
 const {
   searchQuery,
   currentPage,
@@ -133,7 +137,7 @@ const isDeleteModalOpen = ref(false)
 const bomToDelete = ref<Bom | null>(null)
 
 onMounted(async () => {
-  if (isAdmin.value) {
+  if (isAdmin.value && isBomEnabled.value) {
     await fetchBoms()
   }
 })
