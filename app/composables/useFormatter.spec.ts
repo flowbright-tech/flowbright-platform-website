@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { useFormatter } from './useFormatter'
+import { parseApiUtcDate, useFormatter } from './useFormatter'
 
 describe('useFormatter Utility', () => {
   const { formatDateTime, formatDate } = useFormatter()
@@ -7,8 +7,14 @@ describe('useFormatter Utility', () => {
   it('should format ISO date-time string into dd-mmm-yy hh:mm format', () => {
     const isoString = '2026-07-27T12:24:45.000Z'
     const result = formatDateTime(isoString)
-    // Note: Local time formatting depends on timezone, but format structure should match dd-mmm-yy hh:mm regex
     expect(result).toMatch(/^\d{2}-[A-Z][a-z]{2}-\d{2} \d{2}:\d{2}$/)
+  })
+
+  it('should parse API UTC timestamps without Z and convert to client timezone', () => {
+    expect(formatDateTime('2026-12-28T04:06:15', 'Asia/Bangkok')).toBe('28-Dec-26 11:06')
+    expect(formatDateTime('2026-12-28 04:06:15.123456', 'Asia/Bangkok')).toBe('28-Dec-26 11:06')
+    expect(formatDateTime('2026-12-28 04:06:15+00', 'Asia/Bangkok')).toBe('28-Dec-26 11:06')
+    expect(parseApiUtcDate('2026-12-28 04:06:15')?.toISOString()).toBe('2026-12-28T04:06:15.000Z')
   })
 
   it('should return "-" for empty or invalid date strings', () => {

@@ -3,6 +3,7 @@ import type { Order, OrderFormData, OrderItem } from '../types'
 import { useAuthEngine } from '../../auth/composables/useAuthEngine'
 import { useDebounce } from '../../../composables/useDebounce'
 import { useApiFetch } from '../../../composables/useApiFetch'
+import { parseApiUtcDate } from '../../../composables/useFormatter'
 
 /**
  * Pure calculation and utility helpers
@@ -206,15 +207,16 @@ export const formatTransactionDate = (dateStr?: string | null): string => {
 export const formatDeliveryDate = formatTransactionDate
 
 /**
- * Formats a transaction date/time string into dd-MMM-yyyy HH:mm format (e.g. 28-Dec-2026 10:53)
+ * Formats a UTC API transaction date/time string into client-local dd-MMM-yyyy HH:mm format
+ * Example: "2026-12-28T04:06:15Z" or "2026-12-28 04:06:15" -> "28-Dec-2026 11:06" (in Asia/Bangkok)
  */
-export const formatTransactionDateTime = (dateStr?: string | null): string => {
+export const formatTransactionDateTime = (dateStr?: string | null, timeZone?: string): string => {
   if (!dateStr) return '-'
   try {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     const trimmed = dateStr.trim()
 
-    // Handle pure date-only YYYY-MM-DD without timezone shift
+    // Handle pure date-only YYYY-MM-DD without timezone day shift
     const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed)
     if (dateOnlyMatch) {
       const year = dateOnlyMatch[1]!
@@ -225,13 +227,25 @@ export const formatTransactionDateTime = (dateStr?: string | null): string => {
       }
     }
 
-    const d = new Date(trimmed)
-    if (!isNaN(d.getTime())) {
-      const day = String(d.getDate()).padStart(2, '0')
-      const month = months[d.getMonth()]
-      const year = d.getFullYear()
-      const hours = String(d.getHours()).padStart(2, '0')
-      const minutes = String(d.getMinutes()).padStart(2, '0')
+    const d = parseApiUtcDate(trimmed)
+    if (d) {
+      const resolvedTz = timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: resolvedTz,
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+      }).formatToParts(d)
+
+      const get = (type: string) => parts.find(p => p.type === type)?.value || ''
+      const day = get('day')
+      const month = get('month')
+      const year = get('year')
+      const hours = get('hour') === '24' ? '00' : get('hour')
+      const minutes = get('minute')
       return `${day}-${month}-${year} ${hours}:${minutes}`
     }
 

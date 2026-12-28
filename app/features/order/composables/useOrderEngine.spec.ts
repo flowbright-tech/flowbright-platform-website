@@ -106,10 +106,13 @@ describe('Order Calculation & Utility Engine', () => {
   })
 
   describe('formatTransactionDateTime', () => {
-    it('should format ISO datetime string into dd-MMM-yyyy HH:mm format', () => {
-      const localDate = new Date(2026, 11, 28, 10, 53, 0)
-      expect(formatTransactionDateTime(localDate.toISOString())).toBe('28-Dec-2026 10:53')
-      expect(formatTransactionDateTime('2026-07-19 09:05:00')).toBe('19-Jul-2026 09:05')
+    it('should convert UTC API timestamps (with or without Z) into client timezone dd-MMM-yyyy HH:mm', () => {
+      expect(formatTransactionDateTime('2026-12-28T04:06:15Z', 'Asia/Bangkok')).toBe('28-Dec-2026 11:06')
+      expect(formatTransactionDateTime('2026-12-28T04:06:15', 'Asia/Bangkok')).toBe('28-Dec-2026 11:06')
+      expect(formatTransactionDateTime('2026-12-28 04:06:15.123456', 'Asia/Bangkok')).toBe('28-Dec-2026 11:06')
+      expect(formatTransactionDateTime('2026-12-28 04:06:15+00', 'Asia/Bangkok')).toBe('28-Dec-2026 11:06')
+      expect(formatTransactionDateTime('2026-12-28T04:06:15Z', 'America/New_York')).toBe('27-Dec-2026 23:06')
+      expect(formatTransactionDateTime('2026-12-28T17:00:00Z', 'Asia/Bangkok')).toBe('29-Dec-2026 00:00')
     })
 
     it('should format date-only YYYY-MM-DD into dd-MMM-yyyy 00:00 without timezone shift', () => {
