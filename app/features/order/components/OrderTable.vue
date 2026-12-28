@@ -22,17 +22,17 @@
         </div>
       </template>
 
-      <!-- Transaction Date cell (Formatted as DD-MMM-YYYY) -->
+      <!-- Transaction Date cell (Formatted as dd-MMM-yyyy HH:mm) -->
       <template #transaction_date-cell="{ row }">
-        <div class="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300 text-xs font-mono">
+        <div class="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300 text-xs font-mono whitespace-nowrap">
           <UIcon name="i-heroicons-calendar-days" class="w-4 h-4 text-indigo-500 shrink-0" />
-          <span>{{ formatTransactionDate(row.original.transaction_date || row.original.delivery_date || row.original.created_at) }}</span>
+          <span>{{ formatTransactionDateTime(row.original.transaction_date || row.original.delivery_date || row.original.created_at) }}</span>
         </div>
       </template>
       <template #delivery_date-cell="{ row }">
-        <div class="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300 text-xs font-mono">
+        <div class="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300 text-xs font-mono whitespace-nowrap">
           <UIcon name="i-heroicons-calendar-days" class="w-4 h-4 text-indigo-500 shrink-0" />
-          <span>{{ formatTransactionDate(row.original.transaction_date || row.original.delivery_date || row.original.created_at) }}</span>
+          <span>{{ formatTransactionDateTime(row.original.transaction_date || row.original.delivery_date || row.original.created_at) }}</span>
         </div>
       </template>
 
@@ -122,7 +122,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Order } from '../types'
-import { formatTransactionDate, formatDeliveryDate } from '../composables/useOrderEngine'
+import { formatTransactionDateTime } from '../composables/useOrderEngine'
 import { useAuthEngine } from '../../auth/composables/useAuthEngine'
 
 const props = defineProps<{

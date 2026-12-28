@@ -205,6 +205,42 @@ export const formatTransactionDate = (dateStr?: string | null): string => {
 
 export const formatDeliveryDate = formatTransactionDate
 
+/**
+ * Formats a transaction date/time string into dd-MMM-yyyy HH:mm format (e.g. 28-Dec-2026 10:53)
+ */
+export const formatTransactionDateTime = (dateStr?: string | null): string => {
+  if (!dateStr) return '-'
+  try {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    const trimmed = dateStr.trim()
+
+    // Handle pure date-only YYYY-MM-DD without timezone shift
+    const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed)
+    if (dateOnlyMatch) {
+      const year = dateOnlyMatch[1]!
+      const monthIdx = parseInt(dateOnlyMatch[2]!, 10) - 1
+      const day = String(parseInt(dateOnlyMatch[3]!, 10)).padStart(2, '0')
+      if (monthIdx >= 0 && monthIdx < 12) {
+        return `${day}-${months[monthIdx]}-${year} 00:00`
+      }
+    }
+
+    const d = new Date(trimmed)
+    if (!isNaN(d.getTime())) {
+      const day = String(d.getDate()).padStart(2, '0')
+      const month = months[d.getMonth()]
+      const year = d.getFullYear()
+      const hours = String(d.getHours()).padStart(2, '0')
+      const minutes = String(d.getMinutes()).padStart(2, '0')
+      return `${day}-${month}-${year} ${hours}:${minutes}`
+    }
+
+    return dateStr
+  } catch {
+    return dateStr
+  }
+}
+
 export const resolveDefaultOrderStatus = (isLogisticOrPos: boolean, currentStatus?: string): string => {
   if (isLogisticOrPos) return 'completed'
   return safeLowerCase(currentStatus || 'pending')
@@ -494,6 +530,7 @@ export const useOrderEngine = () => {
     buildOrderSearchQueryParams,
     formatDeliveryDate,
     formatTransactionDate,
+    formatTransactionDateTime,
     safeLowerCase
   }
 }

@@ -10,6 +10,7 @@ import {
   buildOrderSearchQueryParams,
   formatDeliveryDate,
   formatTransactionDate,
+  formatTransactionDateTime,
   resolveDefaultOrderStatus
 } from './useOrderEngine'
 
@@ -101,6 +102,24 @@ describe('Order Calculation & Utility Engine', () => {
       expect(formatTransactionDate('')).toBe('-')
       expect(formatDeliveryDate(null)).toBe('-')
       expect(formatDeliveryDate('')).toBe('-')
+    })
+  })
+
+  describe('formatTransactionDateTime', () => {
+    it('should format ISO datetime string into dd-MMM-yyyy HH:mm format', () => {
+      const localDate = new Date(2026, 11, 28, 10, 53, 0)
+      expect(formatTransactionDateTime(localDate.toISOString())).toBe('28-Dec-2026 10:53')
+      expect(formatTransactionDateTime('2026-07-19 09:05:00')).toBe('19-Jul-2026 09:05')
+    })
+
+    it('should format date-only YYYY-MM-DD into dd-MMM-yyyy 00:00 without timezone shift', () => {
+      expect(formatTransactionDateTime('2026-01-05')).toBe('05-Jan-2026 00:00')
+      expect(formatTransactionDateTime('2026-12-31')).toBe('31-Dec-2026 00:00')
+    })
+
+    it('should return fallback dash when date string is null or empty', () => {
+      expect(formatTransactionDateTime(null)).toBe('-')
+      expect(formatTransactionDateTime('')).toBe('-')
     })
   })
 
