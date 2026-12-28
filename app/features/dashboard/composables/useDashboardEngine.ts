@@ -1,8 +1,17 @@
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useState } from '#imports'
-import type { DashboardData, DashboardMetric, FinancialPeriodMetrics, FinancialByDate } from '../types'
+import type { DashboardData, DashboardMetric, DashboardPeriod, FinancialPeriodMetrics, FinancialByDate } from '../types'
 import { useAuthEngine } from '../../auth/composables/useAuthEngine'
 import { useApiFetch } from '../../../composables/useApiFetch'
+
+/**
+ * Safely computes profit margin percentage rounded to 1 decimal place
+ */
+export const calculateProfitMarginPct = (revenue: number, profit: number): number => {
+  if (!revenue || revenue <= 0) return 0
+  const pct = (profit / revenue) * 100
+  return Number.isFinite(pct) ? Number(pct.toFixed(1)) : 0
+}
 
 /**
  * Formats THB currency with 2 decimal places (e.g. ฿23,700.00)
@@ -102,6 +111,8 @@ export const useDashboardEngine = () => {
   const dashboardData = useState<DashboardData | null>('srp_dashboard_data', () => null)
   const isLoading = useState<boolean>('srp_dashboard_loading', () => false)
   const errorMsg = useState<string | null>('srp_dashboard_error', () => null)
+  const lastUpdatedAt = useState<string | null>('srp_dashboard_updated_at', () => null)
+  const selectedPeriod = ref<DashboardPeriod>('monthly')
 
   const fetchDashboard = async () => {
     const token = session.value?.token
@@ -122,6 +133,7 @@ export const useDashboardEngine = () => {
       const json = await res.json()
       if (json.success && json.data) {
         dashboardData.value = json.data
+        lastUpdatedAt.value = new Date().toISOString()
       } else {
         throw new Error(json.message || 'API returned unexpected payload structure')
       }
@@ -133,12 +145,34 @@ export const useDashboardEngine = () => {
     }
   }
 
-  // Financial metrics getter (default monthly / overall)
+  // Financial metrics getter based on active period (default: monthly)
   const currentFinancial = computed<FinancialPeriodMetrics>(() => {
+    const empty: FinancialPeriodMetrics = { net_revenue: 0, total_cost: 0, total_profit: 0, total_orders: 0 }
     if (!dashboardData.value?.financial) {
-      return { net_revenue: 0, total_cost: 0, total_profit: 0, total_orders: 0 }
+      return empty
     }
-    return dashboardData.value.financial.monthly || dashboardData.value.financial.yearly || { net_revenue: 0, total_cost: 0, total_profit: 0, total_orders: 0 }
+    const fin = dashboardData.value.financial
+    if (selectedPeriod.value === 'daily') {
+      return fin.daily || empty
+    }
+    if (selectedPeriod.value === 'yearly') {
+      return fin.yearly || fin.monthly || empty
+    }
+    return fin.monthly || fin.yearly || empty
+  })
+
+  // Customer growth for selected period
+  const currentPeriodCustomers = computed<number>(() => {
+    const cust = dashboardData.value?.customers
+    if (!cust) return 0
+    if (selectedPeriod.value === 'daily') return cust.daily ?? 0
+    if (selectedPeriod.value === 'yearly') return cust.yearly ?? 0
+    return cust.monthly ?? 0
+  })
+
+  // Active profit margin percentage
+  const profitMarginPct = computed<number>(() => {
+    return calculateProfitMarginPct(currentFinancial.value.net_revenue, currentFinancial.value.total_profit)
   })
 
   // Daily by_date records
@@ -156,6 +190,14 @@ export const useDashboardEngine = () => {
     const fin = currentFinancial.value
     const cust = dashboardData.value?.customers
     const ord = dashboardData.value?.orders
+    const margin = profitMarginPct.value
+
+    const customerSubKey =
+      selectedPeriod.value === 'daily'
+        ? 'today_label'
+        : selectedPeriod.value === 'yearly'
+          ? 'this_year_label'
+          : 'this_month_label'
 
     return [
       {
@@ -173,24 +215,28 @@ export const useDashboardEngine = () => {
         value: formatCurrency(fin.total_profit),
         subTextVal: `${fin.total_orders}`,
         subTextKey: 'completed_orders',
+        badgeText: fin.net_revenue > 0 ? `${margin.toFixed(1)}%` : undefined,
+        badgeTone: margin >= 30 ? 'success' : margin > 0 ? 'warning' : 'error',
         icon: 'i-heroicons-chart-bar',
         color: 'indigo'
       },
       {
         id: 'orders_summary',
         key: 'orders_summary',
-        value: String(ord?.total_orders ?? 0),
+        value: new Intl.NumberFormat('en-US').format(ord?.total_orders ?? 0),
         subTextVal: `${ord?.pending_orders ?? 0}`,
         subTextKey: 'pending_label',
+        badgeText: ord?.daily_orders ? `+${ord.daily_orders}` : undefined,
+        badgeTone: 'info',
         icon: 'i-heroicons-shopping-bag',
         color: 'amber'
       },
       {
         id: 'customer_total',
         key: 'customer_total',
-        value: String(cust?.total ?? 0),
-        subTextVal: `+${cust?.monthly ?? 0}`,
-        subTextKey: 'this_month_label',
+        value: new Intl.NumberFormat('en-US').format(cust?.total ?? 0),
+        subTextVal: `+${currentPeriodCustomers.value}`,
+        subTextKey: customerSubKey,
         icon: 'i-heroicons-user-group',
         color: 'sky'
       }
@@ -212,7 +258,10 @@ export const useDashboardEngine = () => {
     dashboardData,
     isLoading,
     errorMsg,
+    lastUpdatedAt,
+    selectedPeriod,
     currentFinancial,
+    profitMarginPct,
     dailyFinancialRecords,
     metrics,
     fetchDashboard,

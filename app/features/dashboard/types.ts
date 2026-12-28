@@ -84,6 +84,8 @@ export interface DashboardApiResponse {
   error?: Record<string, any>
 }
 
+export type DashboardPeriod = 'daily' | 'monthly' | 'yearly'
+
 export interface DashboardMetric {
   id: string
   key: string
@@ -91,6 +93,8 @@ export interface DashboardMetric {
   subTextKey?: string
   subTextVal?: string
   subText?: string
+  badgeText?: string
+  badgeTone?: 'success' | 'warning' | 'error' | 'info' | 'primary'
   change?: string
   isPositive?: boolean
   icon: string

@@ -1,216 +1,260 @@
 <template>
-  <UCard class="glass-panel relative">
+  <UCard class="glass-panel relative overflow-hidden" :ui="{ body: { padding: 'p-4 sm:p-6' } }">
     <template #header>
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-base sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-presentation-chart-line" class="w-5.5 h-5.5 sm:w-6 sm:h-6 text-indigo-500 shrink-0" />
-            {{ $t('dashboard.forecast_trend') }}
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            {{ $t('dashboard.forecast_subtitle') }}
-          </p>
+        <div class="flex items-start gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+            <UIcon name="i-heroicons-presentation-chart-line" class="w-5 h-5" />
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+              {{ $t('dashboard.forecast_trend') }}
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {{ $t('dashboard.forecast_subtitle') }}
+            </p>
+          </div>
         </div>
-        <div class="flex items-center gap-3 sm:gap-4 text-xs font-semibold">
-          <span class="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-            <span class="w-3 h-1.5 rounded-full bg-emerald-500"></span>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold shrink-0">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70">
+            <span class="w-3 h-1 rounded-full bg-emerald-500"></span>
             {{ $t('dashboard.actual_revenue_legend') }}
           </span>
-          <span class="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-            <span class="w-3 h-1.5 rounded-full bg-indigo-500 border border-dashed border-indigo-400"></span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70">
+            <span class="w-3 h-0.5 border-t-2 border-dashed border-indigo-500"></span>
             {{ $t('dashboard.forecast_revenue_legend') }}
           </span>
         </div>
       </div>
     </template>
 
-    <div v-if="!items || items.length === 0" class="h-72 flex items-center justify-center text-slate-400 text-sm sm:text-base font-semibold">
-      {{ $t('dashboard.no_data') }}
+    <div v-if="!items || items.length === 0" class="py-16 flex flex-col items-center justify-center text-center gap-2">
+      <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center">
+        <UIcon name="i-heroicons-presentation-chart-line" class="w-6 h-6" />
+      </div>
+      <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">
+        {{ $t('dashboard.no_data') }}
+      </p>
     </div>
 
-    <!-- Touch & Responsive Chart Viewport with Top-Left Axis Label -->
-    <div v-else class="relative w-full overflow-x-auto scrollbar-thin pt-3">
-      <div class="min-w-[580px] sm:min-w-full h-72 sm:h-84">
-        <svg
-          class="w-full h-full overflow-visible"
-          viewBox="0 0 800 260"
-          preserveAspectRatio="none"
-          @mouseleave="hoveredIdx = null"
-        >
-          <defs>
-            <linearGradient id="actualGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#10b981" stop-opacity="0.35" />
-              <stop offset="100%" stop-color="#10b981" stop-opacity="0.0" />
-            </linearGradient>
-          </defs>
+    <!-- Responsive Distortion-Free SVG Line & Area Chart -->
+    <div v-else class="relative w-full">
+      <div
+        v-if="items.length > 6"
+        class="sm:hidden flex items-center justify-end gap-1 text-[11px] font-medium text-slate-400 mb-1.5"
+      >
+        <UIcon name="i-heroicons-arrows-right-left" class="w-3.5 h-3.5" />
+        <span>{{ $t('dashboard.swipe_to_explore') }}</span>
+      </div>
 
-          <!-- Clean Top-Left Y-Axis Label "Revenue in THB" -->
-          <text
-            x="20"
-            y="16"
-            text-anchor="start"
-            class="fill-slate-400 dark:fill-slate-500 font-sans text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider"
+      <div class="w-full overflow-x-auto pb-1">
+        <div :style="{ minWidth: `${minChartPixelWidth}px` }" class="w-full">
+          <svg
+            class="w-full h-[250px] sm:h-[290px] overflow-visible select-none"
+            :viewBox="`0 0 ${svgWidth} 270`"
+            preserveAspectRatio="xMidYMid meet"
+            @mouseleave="hoveredIdx = null"
           >
-            {{ $t('dashboard.revenue_in_thb') }}
-          </text>
+            <defs>
+              <linearGradient id="actualAreaGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#10b981" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#10b981" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
 
-          <!-- Y-Axis Gridlines & Right-Aligned Numbers -->
-          <g v-for="(tick, tIdx) in yTicks" :key="tIdx">
-            <line
-              x1="100"
-              :y1="tick.y"
-              x2="780"
-              :y2="tick.y"
-              class="stroke-slate-200/80 dark:stroke-slate-800/80"
-              stroke-dasharray="4 4"
-              stroke-width="1"
-            />
+            <!-- Top-Left Y-Axis Unit Label -->
             <text
-              x="88"
-              :y="tick.y + 4"
-              text-anchor="end"
-              class="fill-slate-500 dark:fill-slate-400 font-mono text-[10px] sm:text-[11px] font-bold"
+              x="12"
+              y="16"
+              text-anchor="start"
+              class="fill-slate-400 dark:fill-slate-500 font-sans text-[10px] font-bold uppercase tracking-wider"
             >
-              {{ tick.label }}
+              {{ $t('dashboard.revenue_in_thb') }}
             </text>
-          </g>
 
-          <!-- Baseline Axis Line -->
-          <line x1="100" y1="210" x2="780" y2="210" class="stroke-slate-300 dark:stroke-slate-700" stroke-width="1.5" />
+            <!-- Y-Axis Gridlines & Labels -->
+            <g v-for="(tick, tIdx) in yTicks" :key="tIdx">
+              <line
+                :x1="plotLeft"
+                :y1="tick.y"
+                :x2="plotRight"
+                :y2="tick.y"
+                class="stroke-slate-200/75 dark:stroke-slate-800/80"
+                stroke-dasharray="4 4"
+                stroke-width="1"
+              />
+              <text
+                :x="plotLeft - 10"
+                :y="tick.y + 4"
+                text-anchor="end"
+                class="fill-slate-500 dark:fill-slate-400 font-mono text-[10px] font-semibold"
+              >
+                {{ tick.label }}
+              </text>
+            </g>
 
-          <!-- Forecast Line (Dashed) -->
-          <polyline
-            :points="forecastPoints"
-            fill="none"
-            class="stroke-indigo-500 dark:stroke-indigo-400"
-            stroke-width="3"
-            stroke-dasharray="6 4"
-          />
-
-          <!-- Actual Revenue Area Fill -->
-          <polygon
-            :points="actualAreaPoints"
-            fill="url(#actualGradient)"
-          />
-
-          <!-- Actual Line -->
-          <polyline
-            :points="actualPoints"
-            fill="none"
-            class="stroke-emerald-500 dark:stroke-emerald-400"
-            stroke-width="4"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-
-          <!-- Hover Guideline Column -->
-          <g v-if="hoveredNode">
+            <!-- Baseline Axis Line -->
             <line
+              :x1="plotLeft"
+              y1="220"
+              :x2="plotRight"
+              y2="220"
+              class="stroke-slate-300 dark:stroke-slate-700"
+              stroke-width="1.25"
+            />
+
+            <!-- Smooth Actual Area Fill -->
+            <path
+              v-if="actualAreaPath"
+              :d="actualAreaPath"
+              fill="url(#actualAreaGradient)"
+            />
+
+            <!-- Smooth Forecast Line (Dashed) -->
+            <path
+              v-if="forecastLinePath"
+              :d="forecastLinePath"
+              fill="none"
+              class="stroke-indigo-500 dark:stroke-indigo-400"
+              stroke-width="2.5"
+              stroke-dasharray="6 4"
+              stroke-linecap="round"
+            />
+
+            <!-- Smooth Actual Line -->
+            <path
+              v-if="actualLinePath"
+              :d="actualLinePath"
+              fill="none"
+              class="stroke-emerald-500 dark:stroke-emerald-400"
+              stroke-width="3.25"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+
+            <!-- Active Vertical Crosshair -->
+            <line
+              v-if="hoveredNode"
               :x1="hoveredNode.x"
-              y1="25"
+              y1="28"
               :x2="hoveredNode.x"
-              y2="210"
-              class="stroke-indigo-400 dark:stroke-indigo-500"
+              y2="220"
+              class="stroke-indigo-400/80 dark:stroke-indigo-400/70"
               stroke-dasharray="3 3"
               stroke-width="1.5"
             />
-          </g>
 
-          <!-- Data Point Nodes, Values & Mouse/Touch Interactivity -->
-          <g
-            v-for="(node, idx) in chartNodes"
-            :key="idx"
-            @mouseenter="hoveredIdx = idx"
-            @touchstart.passive="hoveredIdx = idx"
-            @click="hoveredIdx = idx"
-          >
-            <!-- Hit Target Area -->
-            <rect
-              :x="node.x - 20"
-              y="25"
-              width="40"
-              height="185"
-              fill="transparent"
+            <!-- Interactive Nodes & Labels -->
+            <g
+              v-for="(node, idx) in chartNodes"
+              :key="idx"
               class="cursor-pointer"
-            />
-
-            <!-- Forecast Node -->
-            <circle
-              :cx="node.x"
-              :cy="node.yForecast"
-              :r="hoveredIdx === idx ? 7 : 5"
-              class="fill-white dark:fill-slate-900 stroke-indigo-500 stroke-2 transition-all cursor-pointer"
-            />
-
-            <!-- Forecast Floating Value Label -->
-            <text
-              v-if="node.item.forecast_revenue > 0"
-              :x="node.x"
-              :y="node.yForecast - 8"
-              text-anchor="middle"
-              class="fill-indigo-600 dark:fill-indigo-400 font-mono text-[10px] sm:text-[11px] font-bold"
+              @mouseenter="hoveredIdx = idx"
+              @touchstart.passive="hoveredIdx = idx"
+              @click="hoveredIdx = hoveredIdx === idx ? null : idx"
             >
-              {{ formatValCompact(node.item.forecast_revenue) }}
-            </text>
+              <!-- Wide Hit Area -->
+              <rect
+                :x="node.x - hitHalfWidth"
+                y="28"
+                :width="hitHalfWidth * 2"
+                height="192"
+                fill="transparent"
+              />
 
-            <!-- Actual Node -->
-            <circle
-              v-if="node.item.actual_revenue > 0"
-              :cx="node.x"
-              :cy="node.yActual"
-              :r="hoveredIdx === idx ? 8 : 6"
-              class="fill-white dark:fill-slate-900 stroke-emerald-500 stroke-[3] transition-all cursor-pointer"
-            />
+              <!-- Forecast Node -->
+              <circle
+                :cx="node.x"
+                :cy="node.yForecast"
+                :r="hoveredIdx === idx ? 6.5 : 4.5"
+                class="fill-white dark:fill-slate-900 stroke-indigo-500 stroke-2 transition-all"
+              />
 
-            <!-- Actual Floating Value Label -->
-            <text
-              v-if="node.item.actual_revenue > 0"
-              :x="node.x"
-              :y="node.yActual - 10"
-              text-anchor="middle"
-              class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[10px] sm:text-[11px] font-black"
-            >
-              {{ formatValCompact(node.item.actual_revenue) }}
-            </text>
+              <text
+                v-if="node.item.forecast_revenue > 0 && (items.length <= 10 || hoveredIdx === idx)"
+                :x="node.x"
+                :y="node.yForecast - 9"
+                text-anchor="middle"
+                class="fill-indigo-600 dark:fill-indigo-400 font-mono text-[10px] font-bold"
+              >
+                {{ formatValCompact(node.item.forecast_revenue) }}
+              </text>
 
-            <!-- Beautified Native X-Axis Label -->
-            <text
-              :x="node.x"
-              y="238"
-              text-anchor="middle"
-              class="fill-slate-700 dark:fill-slate-200 font-sans text-[11px] sm:text-[12px] font-extrabold tracking-wide"
-            >
-              {{ formatPeriodLabel(node.period) }}
-            </text>
-          </g>
-        </svg>
+              <!-- Actual Node Halo & Dot -->
+              <circle
+                v-if="node.item.actual_revenue > 0 && hoveredIdx === idx"
+                :cx="node.x"
+                :cy="node.yActual"
+                r="11"
+                class="fill-emerald-500/15"
+              />
+              <circle
+                v-if="node.item.actual_revenue > 0"
+                :cx="node.x"
+                :cy="node.yActual"
+                :r="hoveredIdx === idx ? 6.5 : 5"
+                class="fill-white dark:fill-slate-900 stroke-emerald-500 stroke-[2.75] transition-all"
+              />
+
+              <text
+                v-if="node.item.actual_revenue > 0 && (items.length <= 10 || hoveredIdx === idx)"
+                :x="node.x"
+                :y="node.yActual - 11"
+                text-anchor="middle"
+                class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[10px] font-extrabold"
+              >
+                {{ formatValCompact(node.item.actual_revenue) }}
+              </text>
+
+              <!-- Period X-Axis Label -->
+              <text
+                :x="node.x"
+                y="246"
+                text-anchor="middle"
+                :class="hoveredIdx === idx
+                  ? 'fill-indigo-600 dark:fill-indigo-400 font-extrabold'
+                  : 'fill-slate-600 dark:fill-slate-300 font-bold'"
+                class="font-sans text-[11px] transition-colors"
+              >
+                {{ formatPeriodLabel(node.period) }}
+              </text>
+            </g>
+          </svg>
+        </div>
       </div>
 
-      <!-- Touch & Mouse Hover Detail Callout Card -->
+      <!-- Edge-Clamped Interactive Detail Callout Card -->
       <div
         v-if="hoveredNode"
-        class="absolute z-20 pointer-events-none bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-3 sm:p-3.5 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 space-y-1.5 transition-all text-xs"
+        class="mt-3 sm:mt-0 sm:absolute sm:z-20 sm:pointer-events-none bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-3.5 rounded-xl shadow-lg border border-slate-200/90 dark:border-slate-700/90 space-y-2 text-xs transition-all sm:min-w-[235px]"
         :style="tooltipStyle"
       >
-        <p class="font-extrabold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1 flex items-center justify-between gap-3">
-          <span>{{ formatPeriodLabel(hoveredNode.period) }} ({{ hoveredNode.period }})</span>
-          <UBadge color="indigo" variant="subtle" size="xs" class="font-bold">
-            PROJECTION
+        <div class="font-extrabold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1.5 flex items-center justify-between gap-3">
+          <span>{{ formatPeriodLabel(hoveredNode.period) }}</span>
+          <UBadge color="primary" variant="subtle" size="xs" class="font-bold">
+            {{ $t('dashboard.forecast') }}
           </UBadge>
-        </p>
-        <div class="flex items-center justify-between gap-4 font-semibold">
-          <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            {{ $t('dashboard.actual_revenue_legend') }}:
-          </span>
-          <span class="font-extrabold text-emerald-600 dark:text-emerald-400 font-mono">{{ formatFullVal(hoveredNode.item.actual_revenue) }}</span>
         </div>
-        <div class="flex items-center justify-between gap-4 font-semibold">
-          <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
-            {{ $t('dashboard.forecast_revenue_legend') }}:
-          </span>
-          <span class="font-extrabold text-indigo-600 dark:text-indigo-400 font-mono">{{ formatFullVal(hoveredNode.item.forecast_revenue) }}</span>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between gap-4 font-semibold">
+            <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              {{ $t('dashboard.actual_revenue_legend') }}
+            </span>
+            <span class="font-extrabold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">
+              ฿{{ formatFullVal(hoveredNode.item.actual_revenue) }}
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-4 font-semibold">
+            <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+              {{ $t('dashboard.forecast_revenue_legend') }}
+            </span>
+            <span class="font-extrabold text-indigo-600 dark:text-indigo-400 font-mono tabular-nums">
+              ฿{{ formatFullVal(hoveredNode.item.forecast_revenue) }}
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -220,6 +264,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import type { ForecastTrendItem } from '../types'
+import { formatDecimalNumber } from '../composables/useDashboardEngine'
 
 const props = defineProps<{
   items: ForecastTrendItem[]
@@ -227,29 +272,38 @@ const props = defineProps<{
 
 const hoveredIdx = ref<number | null>(null)
 
-// Calculate clean rounded maximum Y value
+const plotLeft = 88
+const svgWidth = computed(() => {
+  const count = props.items?.length || 0
+  return Math.max(760, count * 92 + plotLeft + 36)
+})
+const plotRight = computed(() => svgWidth.value - 28)
+
+const minChartPixelWidth = computed(() => {
+  const count = props.items?.length || 0
+  return Math.max(520, count * 76)
+})
+
 const roundedMaxVal = computed(() => {
   if (!props.items || props.items.length === 0) return 30000
-  const max = Math.max(
-    ...props.items.map(i => Math.max(i.actual_revenue, i.forecast_revenue))
-  )
+  const max = Math.max(...props.items.map(i => Math.max(i.actual_revenue, i.forecast_revenue)))
   if (max <= 0) return 30000
-  const target = max * 1.15
+  const target = max * 1.18
   const magnitude = Math.pow(10, Math.floor(Math.log10(target)))
   return Math.ceil(target / (magnitude / 2)) * (magnitude / 2)
 })
 
 const yTicks = computed(() => {
-  const count = 5
+  const count = 4
   const max = roundedMaxVal.value
   const ticks = []
   for (let i = 0; i <= count; i++) {
     const val = (max / count) * i
-    const y = 210 - (val / max) * 180
+    const y = 220 - (val / max) * 182
     ticks.push({
       val,
       y,
-      label: formatFullVal(val)
+      label: formatValCompactAxis(val)
     })
   }
   return ticks.reverse()
@@ -257,15 +311,15 @@ const yTicks = computed(() => {
 
 const chartNodes = computed(() => {
   if (!props.items || props.items.length === 0) return []
-  const startX = 100
-  const chartWidth = 660
+  const usableWidth = plotRight.value - plotLeft - 24
+  const startX = plotLeft + 12
   const count = props.items.length
-  const step = chartWidth / Math.max(count - 1, 1)
+  const step = count > 1 ? usableWidth / (count - 1) : 0
 
   return props.items.map((item, i) => {
-    const x = startX + i * step
-    const yActual = 210 - (item.actual_revenue / roundedMaxVal.value) * 185
-    const yForecast = 210 - (item.forecast_revenue / roundedMaxVal.value) * 185
+    const x = count === 1 ? plotLeft + (plotRight.value - plotLeft) / 2 : startX + i * step
+    const yActual = 220 - (item.actual_revenue / roundedMaxVal.value) * 182
+    const yForecast = 220 - (item.forecast_revenue / roundedMaxVal.value) * 182
     return {
       x,
       yActual,
@@ -276,20 +330,40 @@ const chartNodes = computed(() => {
   })
 })
 
-const forecastPoints = computed(() => {
-  return chartNodes.value.map(n => `${n.x},${n.yForecast}`).join(' ')
+const hitHalfWidth = computed(() => {
+  if (chartNodes.value.length <= 1) return 30
+  const spacing = chartNodes.value[1]!.x - chartNodes.value[0]!.x
+  return Math.max(18, Math.min(spacing / 2, 42))
 })
 
-const actualPoints = computed(() => {
-  return chartNodes.value.map(n => `${n.x},${n.yActual}`).join(' ')
+const buildSmoothLinePath = (pts: Array<{ x: number; y: number }>): string => {
+  if (pts.length === 0) return ''
+  if (pts.length === 1) return `M ${pts[0]!.x} ${pts[0]!.y}`
+
+  let path = `M ${pts[0]!.x} ${pts[0]!.y}`
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i]!
+    const p1 = pts[i + 1]!
+    const midX = (p0.x + p1.x) / 2
+    path += ` C ${midX} ${p0.y}, ${midX} ${p1.y}, ${p1.x} ${p1.y}`
+  }
+  return path
+}
+
+const forecastLinePath = computed(() => {
+  return buildSmoothLinePath(chartNodes.value.map(n => ({ x: n.x, y: n.yForecast })))
 })
 
-const actualAreaPoints = computed(() => {
-  if (chartNodes.value.length === 0) return ''
-  const firstX = chartNodes.value[0].x
-  const lastX = chartNodes.value[chartNodes.value.length - 1].x
-  const pts = chartNodes.value.map(n => `${n.x},${n.yActual}`).join(' ')
-  return `${firstX},210 ${pts} ${lastX},210`
+const actualLinePath = computed(() => {
+  return buildSmoothLinePath(chartNodes.value.map(n => ({ x: n.x, y: n.yActual })))
+})
+
+const actualAreaPath = computed(() => {
+  if (chartNodes.value.length < 2) return ''
+  const line = actualLinePath.value
+  const firstX = chartNodes.value[0]!.x
+  const lastX = chartNodes.value[chartNodes.value.length - 1]!.x
+  return `${line} L ${lastX} 220 L ${firstX} 220 Z`
 })
 
 const hoveredNode = computed(() => {
@@ -299,10 +373,10 @@ const hoveredNode = computed(() => {
 
 const tooltipStyle = computed(() => {
   if (!hoveredNode.value) return {}
-  const leftPct = (hoveredNode.value.x / 800) * 100
+  const leftPct = (hoveredNode.value.x / svgWidth.value) * 100
   return {
-    left: `${Math.min(Math.max(leftPct, 15), 75)}%`,
-    top: '25px',
+    left: `${Math.min(Math.max(leftPct, 18), 80)}%`,
+    top: '8px',
     transform: 'translateX(-50%)'
   }
 })
@@ -312,9 +386,9 @@ const formatPeriodLabel = (periodStr: string) => {
   const parts = periodStr.split('-')
   if (parts.length === 2) {
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    const mIdx = parseInt(parts[1], 10) - 1
+    const mIdx = parseInt(parts[1] || '', 10) - 1
     if (mIdx >= 0 && mIdx < 12) {
-      return `${monthNames[mIdx]} '${parts[0].substring(2)}`
+      return `${monthNames[mIdx]} '${(parts[0] || '').substring(2)}`
     }
   }
   return periodStr
@@ -326,7 +400,14 @@ const formatValCompact = (val: number) => {
   return `${Math.round(val)}`
 }
 
+const formatValCompactAxis = (val: number) => {
+  if (val === 0) return '0'
+  if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`
+  if (val >= 1000) return `${(val / 1000).toFixed(1)}k`
+  return `${Math.round(val)}`
+}
+
 const formatFullVal = (val: number) => {
-  return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val)
+  return formatDecimalNumber(val)
 }
 </script>

@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import {
   useDashboardEngine,
+  calculateProfitMarginPct,
   formatDashboardCurrency,
   formatDecimalNumber,
   formatDailyChartDayLabel,
@@ -114,5 +115,37 @@ describe('Dashboard Analytics Engine', () => {
     dashboardData.value = mockData
     expect(currentFinancial.value.net_revenue).toBe(23700)
     expect(currentFinancial.value.total_profit).toBe(22900)
+  })
+
+  it('should switch financial and customer metrics cleanly across daily, monthly, and yearly periods', () => {
+    const { dashboardData, selectedPeriod, currentFinancial, metrics, profitMarginPct } = useDashboardEngine()
+    dashboardData.value = {
+      financial: {
+        daily: { net_revenue: 1000, total_cost: 400, total_profit: 600, total_orders: 2 },
+        monthly: { net_revenue: 25000, total_cost: 10000, total_profit: 15000, total_orders: 40 },
+        yearly: { net_revenue: 300000, total_cost: 120000, total_profit: 180000, total_orders: 480 },
+        by_date: [],
+        by_month: []
+      },
+      customers: { total: 120, daily: 2, monthly: 18, yearly: 95, by_date: [], by_month: [] },
+      orders: { pending_orders: 4, daily_orders: 2, total_orders: 480 },
+      forecast_trend: [],
+      top_sales_packages: [],
+      low_stock_items: []
+    }
+
+    selectedPeriod.value = 'daily'
+    expect(currentFinancial.value.net_revenue).toBe(1000)
+    expect(profitMarginPct.value).toBe(60)
+    expect(metrics.value.find(m => m.id === 'customer_total')?.subTextVal).toBe('+2')
+    expect(metrics.value.find(m => m.id === 'customer_total')?.subTextKey).toBe('today_label')
+
+    selectedPeriod.value = 'yearly'
+    expect(currentFinancial.value.net_revenue).toBe(300000)
+    expect(metrics.value.find(m => m.id === 'customer_total')?.subTextVal).toBe('+95')
+    expect(metrics.value.find(m => m.id === 'customer_total')?.subTextKey).toBe('this_year_label')
+
+    expect(calculateProfitMarginPct(0, 0)).toBe(0)
+    expect(calculateProfitMarginPct(500, 125)).toBe(25)
   })
 })

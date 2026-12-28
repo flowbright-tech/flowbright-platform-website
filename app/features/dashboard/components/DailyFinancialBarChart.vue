@@ -1,211 +1,275 @@
 <template>
-  <UCard class="glass-panel relative">
+  <UCard class="glass-panel relative overflow-hidden" :ui="{ body: { padding: 'p-4 sm:p-6' } }">
     <template #header>
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-base sm:text-xl font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
-            <UIcon name="i-heroicons-chart-bar-square" class="w-5.5 h-5.5 sm:w-6 sm:h-6 text-indigo-500 shrink-0" />
-            <span>{{ $t('dashboard.daily_chart_title') }}</span>
-            <span v-if="chartMonthLabel" class="text-indigo-600 dark:text-indigo-400 font-extrabold">
-              ({{ chartMonthLabel }})
-            </span>
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            {{ $t('dashboard.daily_chart_subtitle') }}
-          </p>
+        <div class="flex items-start gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
+            <UIcon name="i-heroicons-chart-bar-square" class="w-5 h-5" />
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex flex-wrap items-center gap-2 leading-snug">
+              <span>{{ $t('dashboard.daily_chart_title') }}</span>
+              <span
+                v-if="chartMonthLabel"
+                class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20"
+              >
+                {{ chartMonthLabel }}
+              </span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {{ $t('dashboard.daily_chart_subtitle') }}
+            </p>
+          </div>
         </div>
 
-        <!-- Legend Swatches -->
-        <div class="flex flex-wrap items-center gap-3 sm:gap-4 text-xs font-semibold">
-          <span class="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-            <span class="w-3 h-3 rounded bg-indigo-500"></span>
+        <!-- Legend Pills -->
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold shrink-0">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70">
+            <span class="w-2.5 h-2.5 rounded-xs bg-indigo-500"></span>
             {{ $t('dashboard.daily_income_legend') }}
           </span>
-          <span class="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-            <span class="w-3 h-3 rounded bg-emerald-500"></span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70">
+            <span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span>
             {{ $t('dashboard.daily_profit_legend') }}
           </span>
         </div>
       </div>
     </template>
 
-    <div v-if="!byDate || byDate.length === 0" class="h-72 flex items-center justify-center text-slate-400 text-sm sm:text-base font-semibold">
-      {{ $t('dashboard.no_daily_data') }}
+    <div v-if="!byDate || byDate.length === 0" class="py-16 flex flex-col items-center justify-center text-center gap-2">
+      <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center">
+        <UIcon name="i-heroicons-chart-bar" class="w-6 h-6" />
+      </div>
+      <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">
+        {{ $t('dashboard.no_daily_data') }}
+      </p>
     </div>
 
-    <div v-else class="space-y-4">
-      <!-- Summary metrics header line -->
-      <div class="grid grid-cols-3 gap-2 sm:gap-3 p-2.5 sm:p-3.5 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200/60 dark:border-slate-800/60">
-        <div class="text-center">
-          <p class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider font-bold truncate">{{ $t('dashboard.total_income_header') }}</p>
-          <p class="text-sm sm:text-xl font-black text-indigo-600 dark:text-indigo-400 mt-0.5 font-mono truncate">{{ formatFullVal(totalIncome) }}</p>
+    <div v-else class="space-y-5">
+      <!-- 4-Stat Responsive Summary Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/45 border border-slate-200/70 dark:border-slate-800">
+          <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+            {{ $t('dashboard.total_income_header') }}
+          </p>
+          <p class="text-base sm:text-lg font-extrabold text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums truncate">
+            ฿{{ formatFullVal(totalIncome) }}
+          </p>
         </div>
-        <div class="text-center border-x border-slate-200/60 dark:border-slate-800/60">
-          <p class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider font-bold truncate">{{ $t('dashboard.total_profit_header') }}</p>
-          <p class="text-sm sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5 font-mono truncate">{{ formatFullVal(totalProfit) }}</p>
+
+        <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/45 border border-slate-200/70 dark:border-slate-800">
+          <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+            {{ $t('dashboard.total_profit_header') }}
+          </p>
+          <p class="text-base sm:text-lg font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums truncate">
+            ฿{{ formatFullVal(totalProfit) }}
+          </p>
         </div>
-        <div class="text-center">
-          <p class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider font-bold truncate">{{ $t('dashboard.orders_executed_header') }}</p>
-          <p class="text-sm sm:text-xl font-black text-slate-900 dark:text-white mt-0.5 truncate">{{ totalOrders }} <span class="text-xs font-semibold">{{ $t('dashboard.orders_unit') }}</span></p>
+
+        <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/45 border border-slate-200/70 dark:border-slate-800">
+          <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+            {{ $t('dashboard.profit_margin_header') }}
+          </p>
+          <p
+            class="text-base sm:text-lg font-extrabold mt-1 tabular-nums truncate"
+            :class="overallMarginPct >= 30 ? 'text-emerald-600 dark:text-emerald-400' : overallMarginPct > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'"
+          >
+            {{ overallMarginPct.toFixed(1) }}%
+          </p>
+        </div>
+
+        <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/45 border border-slate-200/70 dark:border-slate-800">
+          <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+            {{ $t('dashboard.orders_executed_header') }}
+          </p>
+          <p class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums truncate">
+            {{ totalOrders }}
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ $t('dashboard.orders_unit') }}</span>
+          </p>
         </div>
       </div>
 
-      <!-- Touch & Responsive Chart Viewport with Top-Left Axis Label -->
-      <div class="relative w-full overflow-x-auto scrollbar-thin pt-2">
-        <div class="min-w-[580px] sm:min-w-full h-72 sm:h-84">
-          <svg
-            class="w-full h-full overflow-visible"
-            viewBox="0 0 800 260"
-            preserveAspectRatio="none"
-            @mouseleave="hoveredIdx = null"
-          >
-            <defs>
-              <linearGradient id="incomeBarGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#6366f1" />
-                <stop offset="100%" stop-color="#4f46e5" />
-              </linearGradient>
-              <linearGradient id="profitBarGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#10b981" />
-                <stop offset="100%" stop-color="#059669" />
-              </linearGradient>
-            </defs>
-
-            <!-- Clean Top-Left Y-Axis Label "Revenue in THB" -->
-            <text
-              x="20"
-              y="16"
-              text-anchor="start"
-              class="fill-slate-400 dark:fill-slate-500 font-sans text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider"
-            >
-              {{ $t('dashboard.revenue_in_thb') }}
-            </text>
-
-            <!-- Y-Axis Gridlines & Right-Aligned Numbers -->
-            <g v-for="(tick, tIdx) in yTicks" :key="tIdx">
-              <line
-                x1="100"
-                :y1="tick.y"
-                x2="780"
-                :y2="tick.y"
-                class="stroke-slate-200/80 dark:stroke-slate-800/80"
-                stroke-dasharray="4 4"
-                stroke-width="1"
-              />
-              <text
-                x="88"
-                :y="tick.y + 4"
-                text-anchor="end"
-                class="fill-slate-500 dark:fill-slate-400 font-mono text-[10px] sm:text-[11px] font-bold"
-              >
-                {{ tick.label }}
-              </text>
-            </g>
-
-            <!-- Baseline Axis Line -->
-            <line x1="100" y1="210" x2="780" y2="210" class="stroke-slate-300 dark:stroke-slate-700" stroke-width="1.5" />
-
-            <!-- Grouped Bars, Floating Value Labels, and Hover Overlay -->
-            <g
-              v-for="(group, idx) in barGroups"
-              :key="idx"
-              @mouseenter="hoveredIdx = idx"
-              @touchstart.passive="hoveredIdx = idx"
-              @click="hoveredIdx = idx"
-            >
-              <!-- Hover Background Highlight Column -->
-              <rect
-                v-if="hoveredIdx === idx"
-                :x="group.groupCenterX - group.groupWidth / 2"
-                y="25"
-                :width="group.groupWidth"
-                height="185"
-                class="fill-indigo-500/10 dark:fill-indigo-400/15 rx-md cursor-pointer"
-              />
-
-              <!-- Income Bar -->
-              <rect
-                :x="group.xIncome"
-                :y="group.yIncome"
-                :width="group.barWidth"
-                :height="group.hIncome"
-                rx="4"
-                fill="url(#incomeBarGrad)"
-                class="transition-all hover:opacity-90 cursor-pointer"
-              />
-
-              <!-- Floating Clean Number above Income Bar -->
-              <text
-                v-if="group.item.net_revenue > 0"
-                :x="group.xIncome + group.barWidth / 2"
-                :y="group.yIncome - 6"
-                text-anchor="middle"
-                class="fill-indigo-600 dark:fill-indigo-400 font-mono text-[10px] sm:text-[11px] font-black"
-              >
-                {{ formatValCompact(group.item.net_revenue) }}
-              </text>
-
-              <!-- Profit Bar -->
-              <rect
-                :x="group.xProfit"
-                :y="group.yProfit"
-                :width="group.barWidth"
-                :height="group.hProfit"
-                rx="4"
-                fill="url(#profitBarGrad)"
-                class="transition-all hover:opacity-90 cursor-pointer"
-              />
-
-              <!-- Floating Clean Number above Profit Bar -->
-              <text
-                v-if="group.item.total_profit > 0"
-                :x="group.xProfit + group.barWidth / 2"
-                :y="group.yProfit - 6"
-                text-anchor="middle"
-                class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[10px] sm:text-[11px] font-black"
-              >
-                {{ formatValCompact(group.item.total_profit) }}
-              </text>
-
-              <!-- Aligned Beautified X-Axis Date Text (Only Day Number) -->
-              <text
-                :x="group.groupCenterX"
-                y="238"
-                text-anchor="middle"
-                class="fill-slate-700 dark:fill-slate-200 font-sans text-[11px] sm:text-[12px] font-extrabold tracking-wide"
-              >
-                {{ formatDateLabel(group.date) }}
-              </text>
-            </g>
-          </svg>
+      <!-- Responsive Distortion-Free SVG Chart Viewport -->
+      <div class="relative w-full">
+        <div
+          v-if="byDate.length > 7"
+          class="sm:hidden flex items-center justify-end gap-1 text-[11px] font-medium text-slate-400 mb-1.5"
+        >
+          <UIcon name="i-heroicons-arrows-right-left" class="w-3.5 h-3.5" />
+          <span>{{ $t('dashboard.swipe_to_explore') }}</span>
         </div>
 
-        <!-- Touch & Mouse Hover Interactive Detail Callout Card -->
+        <div class="w-full overflow-x-auto pb-1">
+          <div :style="{ minWidth: `${minChartPixelWidth}px` }" class="w-full">
+            <svg
+              class="w-full h-[250px] sm:h-[290px] overflow-visible select-none"
+              :viewBox="`0 0 ${svgWidth} 270`"
+              preserveAspectRatio="xMidYMid meet"
+              @mouseleave="hoveredIdx = null"
+            >
+              <defs>
+                <linearGradient id="incomeBarGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#6366f1" />
+                  <stop offset="100%" stop-color="#4f46e5" stop-opacity="0.88" />
+                </linearGradient>
+                <linearGradient id="profitBarGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#10b981" />
+                  <stop offset="100%" stop-color="#059669" stop-opacity="0.88" />
+                </linearGradient>
+              </defs>
+
+              <!-- Top-Left Y-Axis Unit Label -->
+              <text
+                x="12"
+                y="16"
+                text-anchor="start"
+                class="fill-slate-400 dark:fill-slate-500 font-sans text-[10px] font-bold uppercase tracking-wider"
+              >
+                {{ $t('dashboard.revenue_in_thb') }}
+              </text>
+
+              <!-- Horizontal Y-Axis Gridlines & Labels -->
+              <g v-for="(tick, tIdx) in yTicks" :key="tIdx">
+                <line
+                  :x1="plotLeft"
+                  :y1="tick.y"
+                  :x2="plotRight"
+                  :y2="tick.y"
+                  class="stroke-slate-200/75 dark:stroke-slate-800/80"
+                  stroke-dasharray="4 4"
+                  stroke-width="1"
+                />
+                <text
+                  :x="plotLeft - 10"
+                  :y="tick.y + 4"
+                  text-anchor="end"
+                  class="fill-slate-500 dark:fill-slate-400 font-mono text-[10px] font-semibold"
+                >
+                  {{ tick.label }}
+                </text>
+              </g>
+
+              <!-- Baseline Axis Line -->
+              <line
+                :x1="plotLeft"
+                y1="220"
+                :x2="plotRight"
+                y2="220"
+                class="stroke-slate-300 dark:stroke-slate-700"
+                stroke-width="1.25"
+              />
+
+              <!-- Grouped Daily Bars -->
+              <g
+                v-for="(group, idx) in barGroups"
+                :key="idx"
+                class="cursor-pointer"
+                @mouseenter="hoveredIdx = idx"
+                @touchstart.passive="hoveredIdx = idx"
+                @click="hoveredIdx = hoveredIdx === idx ? null : idx"
+              >
+                <!-- Interactive Column Highlight -->
+                <rect
+                  :x="group.groupCenterX - group.groupWidth / 2"
+                  y="28"
+                  :width="group.groupWidth"
+                  height="192"
+                  rx="8"
+                  :class="hoveredIdx === idx
+                    ? 'fill-indigo-500/10 dark:fill-indigo-400/12'
+                    : 'fill-transparent'"
+                />
+
+                <!-- Income Bar (Rounded Top) -->
+                <path
+                  :d="roundedTopBarPath(group.xIncome, group.yIncome, group.barWidth, group.hIncome, 4)"
+                  fill="url(#incomeBarGrad)"
+                  :opacity="hoveredIdx !== null && hoveredIdx !== idx ? 0.5 : 1"
+                  class="transition-opacity duration-150"
+                />
+
+                <!-- Compact Value Label above Income Bar -->
+                <text
+                  v-if="group.item.net_revenue > 0 && (showAllBarLabels || hoveredIdx === idx)"
+                  :x="group.xIncome + group.barWidth / 2"
+                  :y="group.yIncome - 6"
+                  text-anchor="middle"
+                  class="fill-indigo-600 dark:fill-indigo-400 font-mono text-[10px] font-bold"
+                >
+                  {{ formatValCompact(group.item.net_revenue) }}
+                </text>
+
+                <!-- Profit Bar (Rounded Top) -->
+                <path
+                  :d="roundedTopBarPath(group.xProfit, group.yProfit, group.barWidth, group.hProfit, 4)"
+                  fill="url(#profitBarGrad)"
+                  :opacity="hoveredIdx !== null && hoveredIdx !== idx ? 0.5 : 1"
+                  class="transition-opacity duration-150"
+                />
+
+                <!-- Compact Value Label above Profit Bar -->
+                <text
+                  v-if="group.item.total_profit > 0 && (showAllBarLabels || hoveredIdx === idx)"
+                  :x="group.xProfit + group.barWidth / 2"
+                  :y="group.yProfit - 6"
+                  text-anchor="middle"
+                  class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[10px] font-bold"
+                >
+                  {{ formatValCompact(group.item.total_profit) }}
+                </text>
+
+                <!-- Day-Only X-Axis Label -->
+                <text
+                  :x="group.groupCenterX"
+                  y="246"
+                  text-anchor="middle"
+                  :class="hoveredIdx === idx
+                    ? 'fill-indigo-600 dark:fill-indigo-400 font-extrabold'
+                    : 'fill-slate-600 dark:fill-slate-300 font-bold'"
+                  class="font-sans text-[11px] transition-colors"
+                >
+                  {{ formatDateLabel(group.date) }}
+                </text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Edge-Clamped Interactive Detail Callout Card -->
         <div
           v-if="hoveredGroup"
-          class="absolute z-20 pointer-events-none bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-3 sm:p-3.5 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 space-y-1.5 transition-all text-xs"
+          class="mt-3 sm:mt-0 sm:absolute sm:z-20 sm:pointer-events-none bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-3.5 rounded-xl shadow-lg border border-slate-200/90 dark:border-slate-700/90 space-y-2 text-xs transition-all sm:min-w-[235px]"
           :style="tooltipStyle"
         >
-          <p class="font-extrabold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1 flex items-center justify-between gap-3">
+          <div class="font-extrabold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1.5 flex items-center justify-between gap-3">
             <span>{{ hoveredGroup.date }}</span>
-            <span class="text-indigo-600 dark:text-indigo-400 font-mono">{{ hoveredGroup.item.total_orders }} {{ $t('dashboard.orders_unit') }}</span>
-          </p>
-          <div class="flex items-center justify-between gap-4 font-semibold">
-            <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-              <span class="w-2.5 h-2.5 rounded bg-indigo-500"></span>
-              {{ $t('dashboard.daily_income_legend') }}:
+            <span class="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 font-mono text-[11px]">
+              {{ hoveredGroup.item.total_orders }} {{ $t('dashboard.orders_unit') }}
             </span>
-            <span class="font-extrabold text-indigo-600 dark:text-indigo-400 font-mono">{{ formatFullVal(hoveredGroup.item.net_revenue) }}</span>
           </div>
-          <div class="flex items-center justify-between gap-4 font-semibold">
-            <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-              <span class="w-2.5 h-2.5 rounded bg-emerald-500"></span>
-              {{ $t('dashboard.daily_profit_legend') }}:
-            </span>
-            <span class="font-extrabold text-emerald-600 dark:text-emerald-400 font-mono">{{ formatFullVal(hoveredGroup.item.total_profit) }}</span>
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-4 font-semibold">
+              <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                <span class="w-2 h-2 rounded-xs bg-indigo-500"></span>
+                {{ $t('dashboard.daily_income_legend') }}
+              </span>
+              <span class="font-extrabold text-indigo-600 dark:text-indigo-400 font-mono tabular-nums">
+                ฿{{ formatFullVal(hoveredGroup.item.net_revenue) }}
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-4 font-semibold">
+              <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                <span class="w-2 h-2 rounded-xs bg-emerald-500"></span>
+                {{ $t('dashboard.daily_profit_legend') }}
+              </span>
+              <span class="font-extrabold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">
+                ฿{{ formatFullVal(hoveredGroup.item.total_profit) }}
+              </span>
+            </div>
           </div>
-          <div class="flex items-center justify-between gap-4 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-            <span>Cost: {{ formatFullVal(hoveredGroup.item.total_cost) }}</span>
-            <span>Margin: {{ calculateMargin(hoveredGroup.item) }}%</span>
+          <div class="pt-1 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+            <span>{{ $t('dashboard.cost_prefix') }} ฿{{ formatFullVal(hoveredGroup.item.total_cost) }}</span>
+            <span class="font-bold text-slate-700 dark:text-slate-200">{{ calculateMargin(hoveredGroup.item) }}%</span>
           </div>
         </div>
       </div>
@@ -218,6 +282,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { FinancialByDate } from '../types'
 import {
+  calculateProfitMarginPct,
   formatDailyChartDayLabel,
   formatDailyChartMonthTitle,
   formatDecimalNumber
@@ -229,6 +294,20 @@ const props = defineProps<{
 
 const { locale } = useI18n()
 const hoveredIdx = ref<number | null>(null)
+
+const plotLeft = 88
+const svgWidth = computed(() => {
+  const count = props.byDate?.length || 0
+  return Math.max(760, count * 58 + plotLeft + 24)
+})
+const plotRight = computed(() => svgWidth.value - 20)
+
+const minChartPixelWidth = computed(() => {
+  const count = props.byDate?.length || 0
+  return Math.max(520, count * 48)
+})
+
+const showAllBarLabels = computed(() => (props.byDate?.length || 0) <= 14)
 
 const chartMonthLabel = computed(() => {
   const dates = (props.byDate || []).map(item => item.date)
@@ -247,27 +326,30 @@ const totalOrders = computed(() => {
   return (props.byDate || []).reduce((acc, i) => acc + i.total_orders, 0)
 })
 
-// Calculate clean rounded maximum Y value
+const overallMarginPct = computed(() => {
+  return calculateProfitMarginPct(totalIncome.value, totalProfit.value)
+})
+
 const roundedMaxVal = computed(() => {
   if (!props.byDate || props.byDate.length === 0) return 30000
   const maxInDate = Math.max(...props.byDate.map(d => Math.max(d.net_revenue, d.total_profit)))
   if (maxInDate <= 0) return 30000
-  const target = maxInDate * 1.15
+  const target = maxInDate * 1.18
   const magnitude = Math.pow(10, Math.floor(Math.log10(target)))
   return Math.ceil(target / (magnitude / 2)) * (magnitude / 2)
 })
 
 const yTicks = computed(() => {
-  const count = 5
+  const count = 4
   const max = roundedMaxVal.value
   const ticks = []
   for (let i = 0; i <= count; i++) {
     const val = (max / count) * i
-    const y = 210 - (val / max) * 180
+    const y = 220 - (val / max) * 182
     ticks.push({
       val,
       y,
-      label: formatFullVal(val)
+      label: formatValCompactAxis(val)
     })
   }
   return ticks.reverse()
@@ -275,22 +357,22 @@ const yTicks = computed(() => {
 
 const barGroups = computed(() => {
   if (!props.byDate || props.byDate.length === 0) return []
-  const startX = 100
-  const chartWidth = 680
+  const chartWidth = plotRight.value - plotLeft
   const count = props.byDate.length
   const groupWidth = chartWidth / count
-  const barWidth = Math.min(groupWidth * 0.34, 32)
+  const barWidth = Math.min(Math.max(groupWidth * 0.3, 8), 26)
+  const gap = Math.min(4, Math.max(2, barWidth * 0.18))
 
   return props.byDate.map((item, i) => {
-    const groupCenterX = startX + i * groupWidth + groupWidth / 2
-    const xIncome = groupCenterX - barWidth - 2.5
-    const xProfit = groupCenterX + 2.5
+    const groupCenterX = plotLeft + i * groupWidth + groupWidth / 2
+    const xIncome = groupCenterX - barWidth - gap / 2
+    const xProfit = groupCenterX + gap / 2
 
-    const hIncome = Math.max((item.net_revenue / roundedMaxVal.value) * 180, 4)
-    const yIncome = 210 - hIncome
+    const hIncome = item.net_revenue > 0 ? Math.max((item.net_revenue / roundedMaxVal.value) * 182, 4) : 0
+    const yIncome = 220 - hIncome
 
-    const hProfit = Math.max((item.total_profit / roundedMaxVal.value) * 180, 4)
-    const yProfit = 210 - hProfit
+    const hProfit = item.total_profit > 0 ? Math.max((item.total_profit / roundedMaxVal.value) * 182, 4) : 0
+    const yProfit = 220 - hProfit
 
     return {
       date: item.date,
@@ -315,17 +397,30 @@ const hoveredGroup = computed(() => {
 
 const tooltipStyle = computed(() => {
   if (!hoveredGroup.value) return {}
-  const leftPct = (hoveredGroup.value.groupCenterX / 800) * 100
+  const leftPct = (hoveredGroup.value.groupCenterX / svgWidth.value) * 100
   return {
-    left: `${Math.min(Math.max(leftPct, 15), 75)}%`,
-    top: '25px',
+    left: `${Math.min(Math.max(leftPct, 18), 80)}%`,
+    top: '8px',
     transform: 'translateX(-50%)'
   }
 })
 
+const roundedTopBarPath = (x: number, y: number, w: number, h: number, r: number): string => {
+  if (h <= 0) return ''
+  const radius = Math.min(r, w / 2, h)
+  return [
+    `M ${x} ${y + h}`,
+    `L ${x} ${y + radius}`,
+    `Q ${x} ${y} ${x + radius} ${y}`,
+    `L ${x + w - radius} ${y}`,
+    `Q ${x + w} ${y} ${x + w} ${y + radius}`,
+    `L ${x + w} ${y + h}`,
+    'Z'
+  ].join(' ')
+}
+
 const calculateMargin = (item: FinancialByDate) => {
-  if (!item.net_revenue || item.net_revenue === 0) return 0
-  return Math.round((item.total_profit / item.net_revenue) * 100)
+  return calculateProfitMarginPct(item.net_revenue, item.total_profit).toFixed(1)
 }
 
 const formatDateLabel = (dateStr: string) => {
@@ -333,6 +428,13 @@ const formatDateLabel = (dateStr: string) => {
 }
 
 const formatValCompact = (val: number) => {
+  if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`
+  if (val >= 1000) return `${(val / 1000).toFixed(1)}k`
+  return `${Math.round(val)}`
+}
+
+const formatValCompactAxis = (val: number) => {
+  if (val === 0) return '0'
   if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`
   if (val >= 1000) return `${(val / 1000).toFixed(1)}k`
   return `${Math.round(val)}`
