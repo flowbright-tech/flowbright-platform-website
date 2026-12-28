@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col antialiased">
+  <div class="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col antialiased overflow-x-clip">
     <!-- Header Navigation Bar -->
     <header class="glass-header h-16 flex items-center justify-between px-4 sm:px-6">
       <!-- Left: Mobile Menu Trigger + Brand Logo -->
@@ -49,7 +49,7 @@
     <div class="flex-1 flex overflow-hidden">
       <!-- Desktop Fixed Sidebar -->
       <aside
-        class="hidden lg:flex flex-col w-64 border-r border-slate-200/80 dark:border-slate-800/80 bg-white/50 dark:bg-slate-900/40 backdrop-blur-md p-4 space-y-6">
+        class="hidden lg:flex flex-col w-64 shrink-0 border-r border-slate-200/80 dark:border-slate-800/80 bg-white/50 dark:bg-slate-900/40 backdrop-blur-md p-4 space-y-6">
         <!-- Active Tenant Info Badge -->
         <div
           class="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-500/10 border border-indigo-500/20 flex gap-2.5 items-center">
@@ -189,7 +189,7 @@
       </USlideover>
 
       <!-- Main Workspace View -->
-      <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+      <main class="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8">
         <slot />
       </main>
     </div>

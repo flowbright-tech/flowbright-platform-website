@@ -140,6 +140,44 @@ export const resolveDualLineLabelPositions = (
 }
 
 /**
+ * Computes responsive SVG width and whether horizontal scrolling is truly needed.
+ * Expands the SVG coordinate width to fill large screens cleanly (zero dead whitespace,
+ * zero distortion, zero unnecessary scrollbar) and only enables horizontal scrolling
+ * when the viewport is narrower than the minimum readable width for the dataset.
+ */
+export const computeResponsiveChartDimensions = (
+  containerWidth: number,
+  itemCount: number,
+  options: {
+    minItemWidth: number
+    horizontalChrome: number
+    fallbackWidth?: number
+    minSvgWidth?: number
+  }
+): {
+  svgWidth: number
+  needsHorizontalScroll: boolean
+} => {
+  const fallbackWidth = options.fallbackWidth ?? 960
+  const minSvgWidth = options.minSvgWidth ?? 320
+  const safeCount = Math.max(0, itemCount)
+  const minRequiredWidth = Math.max(minSvgWidth, safeCount * options.minItemWidth + options.horizontalChrome)
+  const effectiveContainerWidth = containerWidth > 0 ? Math.floor(containerWidth) : fallbackWidth
+
+  if (effectiveContainerWidth >= minRequiredWidth) {
+    return {
+      svgWidth: effectiveContainerWidth,
+      needsHorizontalScroll: false
+    }
+  }
+
+  return {
+    svgWidth: Math.ceil(minRequiredWidth),
+    needsHorizontalScroll: true
+  }
+}
+
+/**
  * Formats a date string (YYYY-MM-DD or ISO) to show only the day of month (e.g. "29")
  */
 export const formatDailyChartDayLabel = (dateStr: string): string => {

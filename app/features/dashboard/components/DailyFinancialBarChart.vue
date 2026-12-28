@@ -90,20 +90,20 @@
       </div>
 
       <!-- Responsive Distortion-Free SVG Chart Viewport -->
-      <div class="relative w-full">
+      <div ref="chartViewportRef" class="relative w-full min-w-0">
         <div
-          v-if="byDate.length > 7"
-          class="sm:hidden flex items-center justify-end gap-1 text-[11px] font-medium text-slate-400 mb-1.5"
+          v-if="needsHorizontalScroll"
+          class="flex items-center justify-end gap-1 text-[11px] font-medium text-slate-400 mb-1.5"
         >
           <UIcon name="i-heroicons-arrows-right-left" class="w-3.5 h-3.5" />
           <span>{{ $t('dashboard.swipe_to_explore') }}</span>
         </div>
 
-        <div class="w-full overflow-x-auto pb-1">
-          <div :style="{ minWidth: `${minChartPixelWidth}px` }" class="w-full">
+        <div class="w-full" :class="needsHorizontalScroll ? 'overflow-x-auto pb-1' : 'overflow-x-hidden'">
+          <div :style="needsHorizontalScroll ? { width: `${svgWidth}px` } : undefined" class="w-full">
             <svg
-              class="w-full h-[250px] sm:h-[290px] overflow-visible select-none"
-              :viewBox="`0 0 ${svgWidth} 270`"
+              class="block w-full h-[268px] select-none"
+              :viewBox="`0 0 ${svgWidth} 268`"
               preserveAspectRatio="xMidYMid meet"
               @mouseleave="hoveredIdx = null"
             >
@@ -284,11 +284,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from '#imports'
 import type { FinancialByDate } from '../types'
 import {
   calculateProfitMarginPct,
+  computeResponsiveChartDimensions,
   formatCompactChartValue,
   formatDailyChartDayLabel,
   formatDailyChartMonthTitle,
@@ -302,18 +303,73 @@ const props = defineProps<{
 
 const { locale } = useI18n()
 const hoveredIdx = ref<number | null>(null)
+const chartViewportRef = ref<HTMLElement | null>(null)
+const containerWidth = ref<number>(0)
 
-const plotLeft = 88
-const svgWidth = computed(() => {
-  const count = props.byDate?.length || 0
-  return Math.max(760, count * 68 + plotLeft + 24)
-})
-const plotRight = computed(() => svgWidth.value - 20)
+let resizeObserver: ResizeObserver | null = null
 
-const minChartPixelWidth = computed(() => {
-  const count = props.byDate?.length || 0
-  return Math.max(520, count * 58)
+const detachObserver = () => {
+  if (resizeObserver) {
+    resizeObserver.disconnect()
+    resizeObserver = null
+  }
+}
+
+const updateContainerWidth = () => {
+  if (chartViewportRef.value) {
+    const measured = Math.floor(chartViewportRef.value.clientWidth)
+    if (measured > 0) {
+      containerWidth.value = measured
+    }
+  }
+}
+
+watch(
+  chartViewportRef,
+  (el) => {
+    detachObserver()
+    if (!el) return
+    updateContainerWidth()
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver((entries) => {
+        const entry = entries[0]
+        if (entry && entry.contentRect.width > 0) {
+          containerWidth.value = Math.floor(entry.contentRect.width)
+        }
+      })
+      resizeObserver.observe(el)
+    }
+  },
+  { flush: 'post' }
+)
+
+onMounted(() => {
+  updateContainerWidth()
+  if (typeof ResizeObserver === 'undefined' && typeof window !== 'undefined') {
+    window.addEventListener('resize', updateContainerWidth)
+  }
 })
+
+onBeforeUnmount(() => {
+  detachObserver()
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('resize', updateContainerWidth)
+  }
+})
+
+const plotLeft = 58
+const plotRightPad = 18
+const chartDimensions = computed(() =>
+  computeResponsiveChartDimensions(containerWidth.value, props.byDate?.length || 0, {
+    minItemWidth: 28,
+    horizontalChrome: plotLeft + plotRightPad,
+    fallbackWidth: 960,
+    minSvgWidth: 320
+  })
+)
+const svgWidth = computed(() => chartDimensions.value.svgWidth)
+const needsHorizontalScroll = computed(() => chartDimensions.value.needsHorizontalScroll)
+const plotRight = computed(() => svgWidth.value - plotRightPad)
 
 const chartMonthLabel = computed(() => {
   const dates = (props.byDate || []).map(item => item.date)

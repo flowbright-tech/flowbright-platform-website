@@ -3,6 +3,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 import {
   useDashboardEngine,
   calculateProfitMarginPct,
+  computeResponsiveChartDimensions,
   formatCompactChartValue,
   formatDashboardCurrency,
   formatDecimalNumber,
@@ -194,5 +195,39 @@ describe('Dashboard Analytics Engine', () => {
     const farApart = resolveDualLineLabelPositions(70, 150, true, true)
     expect(farApart.actualLabelY).toBe(59)
     expect(farApart.forecastLabelY).toBe(140)
+  })
+
+  it('should expand chart SVG to fill large screens without horizontal scroll, and only scroll on narrow viewports', () => {
+    // Large desktop screen (1440px container) with 31 days -> fills full width, no horizontal scroll
+    const largeScreen = computeResponsiveChartDimensions(1440, 31, {
+      minItemWidth: 28,
+      horizontalChrome: 76
+    })
+    expect(largeScreen.svgWidth).toBe(1440)
+    expect(largeScreen.needsHorizontalScroll).toBe(false)
+
+    // Standard desktop (1080px container) with 12 forecast months -> fills full width, no horizontal scroll
+    const desktopForecast = computeResponsiveChartDimensions(1080, 12, {
+      minItemWidth: 56,
+      horizontalChrome: 82
+    })
+    expect(desktopForecast.svgWidth).toBe(1080)
+    expect(desktopForecast.needsHorizontalScroll).toBe(false)
+
+    // Narrow mobile screen (360px container) with 31 days -> enables scroll at minimum readable width
+    const mobileScreen = computeResponsiveChartDimensions(360, 31, {
+      minItemWidth: 28,
+      horizontalChrome: 76
+    })
+    expect(mobileScreen.svgWidth).toBe(944)
+    expect(mobileScreen.needsHorizontalScroll).toBe(true)
+
+    // Narrow mobile screen (360px container) with 5 days -> still fits without scroll
+    const mobileFewDays = computeResponsiveChartDimensions(360, 5, {
+      minItemWidth: 28,
+      horizontalChrome: 76
+    })
+    expect(mobileFewDays.svgWidth).toBe(360)
+    expect(mobileFewDays.needsHorizontalScroll).toBe(false)
   })
 })

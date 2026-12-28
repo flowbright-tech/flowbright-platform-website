@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-5 sm:space-y-6 max-w-7xl mx-auto pb-10">
+  <div class="space-y-5 sm:space-y-6 w-full max-w-[1600px] mx-auto pb-10">
     <!-- Modern Executive Hero Header Card -->
     <section class="glass-panel rounded-2xl p-4 sm:p-6 relative overflow-hidden">
       <div class="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-indigo-500/8 dark:bg-indigo-500/12 blur-3xl pointer-events-none" />
@@ -92,7 +92,7 @@
       <!-- Admin Quick Actions Bar -->
       <div
         v-if="isAdmin"
-        class="relative mt-4 pt-4 border-t border-slate-200/60 dark:border-slate-800/80 flex items-center gap-2 overflow-x-auto pb-0.5"
+        class="relative mt-4 pt-4 border-t border-slate-200/60 dark:border-slate-800/80 flex items-center gap-2 overflow-x-auto sm:overflow-visible sm:flex-wrap pb-0.5"
       >
         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1 shrink-0 hidden sm:inline">
           {{ $t('dashboard.quick_actions') }}

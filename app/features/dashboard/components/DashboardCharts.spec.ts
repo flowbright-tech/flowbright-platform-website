@@ -54,6 +54,9 @@ describe('Dashboard Chart Always-Visible Number Labels', () => {
       expect(textContents).toContain('600')
       expect(textContents).toContain('20.0k')
       expect(textContents).toContain('12.0k')
+      // Default desktop fallback width (960px) fits 20 days without unnecessary horizontal scroll
+      expect(container.querySelector('.overflow-x-auto')).toBeNull()
+      expect(container.querySelector('.overflow-x-hidden')).not.toBeNull()
     } finally {
       unmount()
     }
@@ -73,6 +76,9 @@ describe('Dashboard Chart Always-Visible Number Labels', () => {
       expect(textContents).toContain('6.0k')
       expect(textContents).toContain('50.0k')
       expect(textContents).toContain('72.0k')
+      // Default desktop fallback width (960px) fits 12 periods without unnecessary horizontal scroll
+      expect(container.querySelector('.overflow-x-auto')).toBeNull()
+      expect(container.querySelector('.overflow-x-hidden')).not.toBeNull()
     } finally {
       unmount()
     }
