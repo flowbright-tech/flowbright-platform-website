@@ -61,7 +61,7 @@
             </div>
             <div class="flex items-center gap-2 font-bold text-slate-900 dark:text-white text-sm font-mono">
               <UIcon name="i-heroicons-calendar-days" class="w-4 h-4 text-indigo-500" />
-              <span>{{ formatTransactionDate(order.transaction_date || order.delivery_date) }}</span>
+              <span>{{ formatTransactionDateTime(order.updated_at || order.transaction_date || order.delivery_date || order.created_at) }}</span>
             </div>
             <div class="text-xs text-slate-600 dark:text-slate-400">
               <span class="font-semibold">Channel:</span> {{ formatPaymentChannel(order.payment_channel) }}
@@ -175,7 +175,7 @@
 import { useI18n } from 'vue-i18n'
 import { useLocalePath } from '#imports'
 import type { Order } from '../types'
-import { formatTransactionDate, formatDeliveryDate } from '../composables/useOrderEngine'
+import { formatTransactionDateTime } from '../composables/useOrderEngine'
 import { useAuthEngine } from '../../auth/composables/useAuthEngine'
 
 const isOpen = defineModel<boolean>('open', { default: false })

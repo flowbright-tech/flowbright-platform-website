@@ -22,17 +22,23 @@
         </div>
       </template>
 
-      <!-- Transaction Date cell (Formatted as dd-MMM-yyyy HH:mm) -->
+      <!-- Transaction Date cell (Mapped from updated_at, formatted as dd-MMM-yyyy HH:mm) -->
+      <template #updated_at-cell="{ row }">
+        <div class="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300 text-xs font-mono whitespace-nowrap">
+          <UIcon name="i-heroicons-calendar-days" class="w-4 h-4 text-indigo-500 shrink-0" />
+          <span>{{ formatTransactionDateTime(row.original.updated_at || row.original.transaction_date || row.original.delivery_date || row.original.created_at) }}</span>
+        </div>
+      </template>
       <template #transaction_date-cell="{ row }">
         <div class="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300 text-xs font-mono whitespace-nowrap">
           <UIcon name="i-heroicons-calendar-days" class="w-4 h-4 text-indigo-500 shrink-0" />
-          <span>{{ formatTransactionDateTime(row.original.transaction_date || row.original.delivery_date || row.original.created_at) }}</span>
+          <span>{{ formatTransactionDateTime(row.original.updated_at || row.original.transaction_date || row.original.delivery_date || row.original.created_at) }}</span>
         </div>
       </template>
       <template #delivery_date-cell="{ row }">
         <div class="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300 text-xs font-mono whitespace-nowrap">
           <UIcon name="i-heroicons-calendar-days" class="w-4 h-4 text-indigo-500 shrink-0" />
-          <span>{{ formatTransactionDateTime(row.original.transaction_date || row.original.delivery_date || row.original.created_at) }}</span>
+          <span>{{ formatTransactionDateTime(row.original.updated_at || row.original.transaction_date || row.original.delivery_date || row.original.created_at) }}</span>
         </div>
       </template>
 
@@ -149,7 +155,7 @@ const { isStore, isLogistic, isSimplifiedCompany, isLab } = useAuthEngine()
 
 const columns = computed(() => [
   { accessorKey: 'customer_name', header: isSimplifiedCompany.value ? (t('orders.col_order_number') || 'Order Number') : (t('orders.col_order_info') || 'Order / Customer') },
-  { accessorKey: 'transaction_date', header: t('orders.col_transaction_date') || 'Transaction Date' },
+  { accessorKey: 'updated_at', header: t('orders.col_transaction_date') || 'Transaction Date' },
   { accessorKey: 'payment_channel', header: t('orders.col_payment') || 'Payment' },
   { accessorKey: 'status', header: t('orders.col_status') || 'Status' },
   { accessorKey: 'items', header: t('orders.col_items') || 'Items' },
