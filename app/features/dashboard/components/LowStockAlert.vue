@@ -43,8 +43,7 @@
     </div>
 
     <!-- Clean, Actionable, Scroll-Bounded Alert Rows -->
-    <div v-else class="flex flex-col justify-between gap-4 flex-1">
-      <div class="space-y-2.5 max-h-[380px] overflow-y-auto pr-0.5">
+    <div v-else class="space-y-2.5 max-h-[380px] overflow-y-auto pr-0.5 flex-1">
         <NuxtLink
           v-for="item in items"
           :key="item.id"
@@ -119,24 +118,6 @@
             </div>
           </div>
         </NuxtLink>
-      </div>
-
-      <!-- Actionable AI Restock Shortcut Footer -->
-      <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
-        <span class="text-xs text-slate-500 dark:text-slate-400">
-          {{ $t('dashboard.ai_restock_hint') }}
-        </span>
-        <UButton
-          color="primary"
-          variant="soft"
-          size="xs"
-          icon="i-heroicons-sparkles"
-          :to="localePath('/ai-insights')"
-          class="font-bold shrink-0"
-        >
-          {{ $t('nav.ai_insights') }}
-        </UButton>
-      </div>
     </div>
   </UCard>
 </template>
