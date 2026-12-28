@@ -13,6 +13,14 @@ export function useCookie<T>(key: string, options?: any) {
   return useState<T>(key, options?.default)
 }
 
+export function useI18n() {
+  return {
+    locale: ref('en'),
+    t: (key: string) => key,
+    te: () => false
+  }
+}
+
 export function useLocalePath() {
   return (path: string) => path
 }

@@ -36,6 +36,110 @@ export const formatDecimalNumber = (val: number): string => {
 }
 
 /**
+ * Formats numeric chart data values compactly for always-visible SVG labels (e.g. 23.7k, 1.2M)
+ */
+export const formatCompactChartValue = (val: number): string => {
+  if (!Number.isFinite(val) || val === 0) return '0'
+  const sign = val < 0 ? '-' : ''
+  const absVal = Math.abs(val)
+  if (absVal >= 1000000) return `${sign}${(absVal / 1000000).toFixed(1)}M`
+  if (absVal >= 1000) return `${sign}${(absVal / 1000).toFixed(1)}k`
+  return `${sign}${Math.round(absVal)}`
+}
+
+/**
+ * Computes non-overlapping Y coordinates for paired Income & Profit bar labels.
+ * Lifts the taller bar's label when the two bars are close both horizontally and vertically.
+ */
+export const resolveBarPairLabelPositions = (
+  yIncome: number,
+  yProfit: number,
+  hasIncome: boolean,
+  hasProfit: boolean,
+  centerGap: number,
+  options?: {
+    minTopY?: number
+    minVerticalGap?: number
+    minHorizontalClearance?: number
+  }
+): { incomeLabelY: number; profitLabelY: number } => {
+  const minTopY = options?.minTopY ?? 22
+  const minVerticalGap = options?.minVerticalGap ?? 13
+  const minHorizontalClearance = options?.minHorizontalClearance ?? 38
+
+  let incomeLabelY = Math.max(yIncome - 6, minTopY)
+  let profitLabelY = Math.max(yProfit - 6, minTopY)
+
+  if (
+    hasIncome &&
+    hasProfit &&
+    centerGap < minHorizontalClearance &&
+    Math.abs(incomeLabelY - profitLabelY) < minVerticalGap
+  ) {
+    if (yIncome <= yProfit) {
+      incomeLabelY = Math.max(profitLabelY - minVerticalGap, minTopY)
+      if (profitLabelY - incomeLabelY < minVerticalGap) {
+        profitLabelY = incomeLabelY + minVerticalGap
+      }
+    } else {
+      profitLabelY = Math.max(incomeLabelY - minVerticalGap, minTopY)
+      if (incomeLabelY - profitLabelY < minVerticalGap) {
+        incomeLabelY = profitLabelY + minVerticalGap
+      }
+    }
+  }
+
+  return { incomeLabelY, profitLabelY }
+}
+
+/**
+ * Computes non-overlapping Y coordinates for Actual & Forecast line labels at the same X coordinate.
+ * Keeps the higher value label above its point and places the lower value label below its point when close.
+ */
+export const resolveDualLineLabelPositions = (
+  yActual: number,
+  yForecast: number,
+  hasActual: boolean,
+  hasForecast: boolean,
+  options?: {
+    minTopY?: number
+    maxBottomY?: number
+    minVerticalGap?: number
+  }
+): { actualLabelY: number; forecastLabelY: number } => {
+  const minTopY = options?.minTopY ?? 24
+  const maxBottomY = options?.maxBottomY ?? 212
+  const minVerticalGap = options?.minVerticalGap ?? 15
+
+  let actualLabelY = Math.max(yActual - 11, minTopY)
+  let forecastLabelY = Math.max(yForecast - 10, minTopY)
+
+  if (hasActual && hasForecast && Math.abs(actualLabelY - forecastLabelY) < minVerticalGap) {
+    if (yActual <= yForecast) {
+      actualLabelY = Math.max(yActual - 12, minTopY)
+      const belowForecastY = yForecast + 18
+      if (belowForecastY <= maxBottomY) {
+        forecastLabelY = belowForecastY
+      } else {
+        forecastLabelY = Math.max(yForecast - 10, minTopY + minVerticalGap)
+        actualLabelY = Math.max(forecastLabelY - minVerticalGap, minTopY)
+      }
+    } else {
+      forecastLabelY = Math.max(yForecast - 12, minTopY)
+      const belowActualY = yActual + 18
+      if (belowActualY <= maxBottomY) {
+        actualLabelY = belowActualY
+      } else {
+        actualLabelY = Math.max(yActual - 10, minTopY + minVerticalGap)
+        forecastLabelY = Math.max(actualLabelY - minVerticalGap, minTopY)
+      }
+    }
+  }
+
+  return { actualLabelY, forecastLabelY }
+}
+
+/**
  * Formats a date string (YYYY-MM-DD or ISO) to show only the day of month (e.g. "29")
  */
 export const formatDailyChartDayLabel = (dateStr: string): string => {

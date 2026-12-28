@@ -3,10 +3,13 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 import {
   useDashboardEngine,
   calculateProfitMarginPct,
+  formatCompactChartValue,
   formatDashboardCurrency,
   formatDecimalNumber,
   formatDailyChartDayLabel,
-  formatDailyChartMonthTitle
+  formatDailyChartMonthTitle,
+  resolveBarPairLabelPositions,
+  resolveDualLineLabelPositions
 } from './useDashboardEngine'
 import type { DashboardData } from '../types'
 
@@ -147,5 +150,49 @@ describe('Dashboard Analytics Engine', () => {
 
     expect(calculateProfitMarginPct(0, 0)).toBe(0)
     expect(calculateProfitMarginPct(500, 125)).toBe(25)
+  })
+
+  it('should format compact chart values cleanly for always-visible labels', () => {
+    expect(formatCompactChartValue(0)).toBe('0')
+    expect(formatCompactChartValue(850)).toBe('850')
+    expect(formatCompactChartValue(23700)).toBe('23.7k')
+    expect(formatCompactChartValue(1500000)).toBe('1.5M')
+    expect(formatCompactChartValue(-2500)).toBe('-2.5k')
+  })
+
+  it('should prevent overlapping bar chart number labels when income and profit are close', () => {
+    // Close heights and narrow horizontal center gap -> stagger higher bar label upward
+    const staggered = resolveBarPairLabelPositions(100, 104, true, true, 22)
+    expect(Math.abs(staggered.incomeLabelY - staggered.profitLabelY)).toBeGreaterThanOrEqual(13)
+    expect(staggered.incomeLabelY).toBeLessThan(staggered.profitLabelY)
+
+    // Well-separated heights -> keep both right above their bars
+    const separated = resolveBarPairLabelPositions(80, 160, true, true, 22)
+    expect(separated.incomeLabelY).toBe(74)
+    expect(separated.profitLabelY).toBe(154)
+
+    // Wide horizontal clearance -> no vertical stagger needed
+    const wideGap = resolveBarPairLabelPositions(100, 102, true, true, 44)
+    expect(wideGap.incomeLabelY).toBe(94)
+    expect(wideGap.profitLabelY).toBe(96)
+  })
+
+  it('should prevent overlapping line chart number labels when actual and forecast are close', () => {
+    // Close values in middle of chart -> higher above, lower below
+    const closeMid = resolveDualLineLabelPositions(110, 114, true, true)
+    expect(closeMid.actualLabelY).toBe(98)
+    expect(closeMid.forecastLabelY).toBe(132)
+    expect(Math.abs(closeMid.forecastLabelY - closeMid.actualLabelY)).toBeGreaterThanOrEqual(15)
+
+    // Close values near bottom baseline -> stack above so baseline isn't crossed
+    const closeBottom = resolveDualLineLabelPositions(205, 208, true, true)
+    expect(closeBottom.forecastLabelY).toBeLessThanOrEqual(212)
+    expect(closeBottom.actualLabelY).toBeLessThan(closeBottom.forecastLabelY)
+    expect(closeBottom.forecastLabelY - closeBottom.actualLabelY).toBeGreaterThanOrEqual(15)
+
+    // Far apart -> both stay above their own nodes
+    const farApart = resolveDualLineLabelPositions(70, 150, true, true)
+    expect(farApart.actualLabelY).toBe(59)
+    expect(farApart.forecastLabelY).toBe(140)
   })
 })

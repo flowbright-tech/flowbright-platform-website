@@ -172,11 +172,14 @@
               />
 
               <text
-                v-if="node.item.forecast_revenue > 0 && (items.length <= 10 || hoveredIdx === idx)"
+                v-if="node.item.forecast_revenue > 0"
                 :x="node.x"
-                :y="node.yForecast - 9"
+                :y="node.forecastLabelY"
                 text-anchor="middle"
-                class="fill-indigo-600 dark:fill-indigo-400 font-mono text-[10px] font-bold"
+                paint-order="stroke"
+                stroke-linejoin="round"
+                :opacity="hoveredIdx !== null && hoveredIdx !== idx ? 0.5 : 1"
+                class="pointer-events-none fill-indigo-600 dark:fill-indigo-400 stroke-white/95 dark:stroke-slate-900/95 stroke-[3] font-mono text-[10px] font-bold transition-opacity duration-150"
               >
                 {{ formatValCompact(node.item.forecast_revenue) }}
               </text>
@@ -198,11 +201,14 @@
               />
 
               <text
-                v-if="node.item.actual_revenue > 0 && (items.length <= 10 || hoveredIdx === idx)"
+                v-if="node.item.actual_revenue > 0"
                 :x="node.x"
-                :y="node.yActual - 11"
+                :y="node.actualLabelY"
                 text-anchor="middle"
-                class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[10px] font-extrabold"
+                paint-order="stroke"
+                stroke-linejoin="round"
+                :opacity="hoveredIdx !== null && hoveredIdx !== idx ? 0.5 : 1"
+                class="pointer-events-none fill-emerald-600 dark:fill-emerald-400 stroke-white/95 dark:stroke-slate-900/95 stroke-[3] font-mono text-[10px] font-extrabold transition-opacity duration-150"
               >
                 {{ formatValCompact(node.item.actual_revenue) }}
               </text>
@@ -264,7 +270,11 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import type { ForecastTrendItem } from '../types'
-import { formatDecimalNumber } from '../composables/useDashboardEngine'
+import {
+  formatCompactChartValue,
+  formatDecimalNumber,
+  resolveDualLineLabelPositions
+} from '../composables/useDashboardEngine'
 
 const props = defineProps<{
   items: ForecastTrendItem[]
@@ -288,7 +298,7 @@ const roundedMaxVal = computed(() => {
   if (!props.items || props.items.length === 0) return 30000
   const max = Math.max(...props.items.map(i => Math.max(i.actual_revenue, i.forecast_revenue)))
   if (max <= 0) return 30000
-  const target = max * 1.18
+  const target = max * 1.24
   const magnitude = Math.pow(10, Math.floor(Math.log10(target)))
   return Math.ceil(target / (magnitude / 2)) * (magnitude / 2)
 })
@@ -320,10 +330,18 @@ const chartNodes = computed(() => {
     const x = count === 1 ? plotLeft + (plotRight.value - plotLeft) / 2 : startX + i * step
     const yActual = 220 - (item.actual_revenue / roundedMaxVal.value) * 182
     const yForecast = 220 - (item.forecast_revenue / roundedMaxVal.value) * 182
+    const { actualLabelY, forecastLabelY } = resolveDualLineLabelPositions(
+      yActual,
+      yForecast,
+      item.actual_revenue > 0,
+      item.forecast_revenue > 0
+    )
     return {
       x,
       yActual,
       yForecast,
+      actualLabelY,
+      forecastLabelY,
       period: item.period,
       item
     }
@@ -395,16 +413,11 @@ const formatPeriodLabel = (periodStr: string) => {
 }
 
 const formatValCompact = (val: number) => {
-  if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`
-  if (val >= 1000) return `${(val / 1000).toFixed(1)}k`
-  return `${Math.round(val)}`
+  return formatCompactChartValue(val)
 }
 
 const formatValCompactAxis = (val: number) => {
-  if (val === 0) return '0'
-  if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`
-  if (val >= 1000) return `${(val / 1000).toFixed(1)}k`
-  return `${Math.round(val)}`
+  return formatCompactChartValue(val)
 }
 
 const formatFullVal = (val: number) => {

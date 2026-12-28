@@ -188,13 +188,16 @@
                   class="transition-opacity duration-150"
                 />
 
-                <!-- Compact Value Label above Income Bar -->
+                <!-- Always-Visible Value Label above Income Bar -->
                 <text
-                  v-if="group.item.net_revenue > 0 && (showAllBarLabels || hoveredIdx === idx)"
+                  v-if="group.item.net_revenue > 0"
                   :x="group.xIncome + group.barWidth / 2"
-                  :y="group.yIncome - 6"
+                  :y="group.incomeLabelY"
                   text-anchor="middle"
-                  class="fill-indigo-600 dark:fill-indigo-400 font-mono text-[10px] font-bold"
+                  paint-order="stroke"
+                  stroke-linejoin="round"
+                  :opacity="hoveredIdx !== null && hoveredIdx !== idx ? 0.45 : 1"
+                  class="pointer-events-none fill-indigo-600 dark:fill-indigo-400 stroke-white/95 dark:stroke-slate-900/95 stroke-[3] font-mono text-[10px] font-bold transition-opacity duration-150"
                 >
                   {{ formatValCompact(group.item.net_revenue) }}
                 </text>
@@ -207,13 +210,16 @@
                   class="transition-opacity duration-150"
                 />
 
-                <!-- Compact Value Label above Profit Bar -->
+                <!-- Always-Visible Value Label above Profit Bar -->
                 <text
-                  v-if="group.item.total_profit > 0 && (showAllBarLabels || hoveredIdx === idx)"
+                  v-if="group.item.total_profit > 0"
                   :x="group.xProfit + group.barWidth / 2"
-                  :y="group.yProfit - 6"
+                  :y="group.profitLabelY"
                   text-anchor="middle"
-                  class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[10px] font-bold"
+                  paint-order="stroke"
+                  stroke-linejoin="round"
+                  :opacity="hoveredIdx !== null && hoveredIdx !== idx ? 0.45 : 1"
+                  class="pointer-events-none fill-emerald-600 dark:fill-emerald-400 stroke-white/95 dark:stroke-slate-900/95 stroke-[3] font-mono text-[10px] font-bold transition-opacity duration-150"
                 >
                   {{ formatValCompact(group.item.total_profit) }}
                 </text>
@@ -279,13 +285,15 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '#imports'
 import type { FinancialByDate } from '../types'
 import {
   calculateProfitMarginPct,
+  formatCompactChartValue,
   formatDailyChartDayLabel,
   formatDailyChartMonthTitle,
-  formatDecimalNumber
+  formatDecimalNumber,
+  resolveBarPairLabelPositions
 } from '../composables/useDashboardEngine'
 
 const props = defineProps<{
@@ -298,16 +306,14 @@ const hoveredIdx = ref<number | null>(null)
 const plotLeft = 88
 const svgWidth = computed(() => {
   const count = props.byDate?.length || 0
-  return Math.max(760, count * 58 + plotLeft + 24)
+  return Math.max(760, count * 68 + plotLeft + 24)
 })
 const plotRight = computed(() => svgWidth.value - 20)
 
 const minChartPixelWidth = computed(() => {
   const count = props.byDate?.length || 0
-  return Math.max(520, count * 48)
+  return Math.max(520, count * 58)
 })
-
-const showAllBarLabels = computed(() => (props.byDate?.length || 0) <= 14)
 
 const chartMonthLabel = computed(() => {
   const dates = (props.byDate || []).map(item => item.date)
@@ -334,7 +340,7 @@ const roundedMaxVal = computed(() => {
   if (!props.byDate || props.byDate.length === 0) return 30000
   const maxInDate = Math.max(...props.byDate.map(d => Math.max(d.net_revenue, d.total_profit)))
   if (maxInDate <= 0) return 30000
-  const target = maxInDate * 1.18
+  const target = maxInDate * 1.24
   const magnitude = Math.pow(10, Math.floor(Math.log10(target)))
   return Math.ceil(target / (magnitude / 2)) * (magnitude / 2)
 })
@@ -374,6 +380,14 @@ const barGroups = computed(() => {
     const hProfit = item.total_profit > 0 ? Math.max((item.total_profit / roundedMaxVal.value) * 182, 4) : 0
     const yProfit = 220 - hProfit
 
+    const { incomeLabelY, profitLabelY } = resolveBarPairLabelPositions(
+      yIncome,
+      yProfit,
+      item.net_revenue > 0,
+      item.total_profit > 0,
+      barWidth + gap
+    )
+
     return {
       date: item.date,
       groupCenterX,
@@ -381,9 +395,11 @@ const barGroups = computed(() => {
       xIncome,
       yIncome,
       hIncome,
+      incomeLabelY,
       xProfit,
       yProfit,
       hProfit,
+      profitLabelY,
       barWidth,
       item
     }
@@ -428,16 +444,11 @@ const formatDateLabel = (dateStr: string) => {
 }
 
 const formatValCompact = (val: number) => {
-  if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`
-  if (val >= 1000) return `${(val / 1000).toFixed(1)}k`
-  return `${Math.round(val)}`
+  return formatCompactChartValue(val)
 }
 
 const formatValCompactAxis = (val: number) => {
-  if (val === 0) return '0'
-  if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`
-  if (val >= 1000) return `${(val / 1000).toFixed(1)}k`
-  return `${Math.round(val)}`
+  return formatCompactChartValue(val)
 }
 
 const formatFullVal = (val: number) => {
