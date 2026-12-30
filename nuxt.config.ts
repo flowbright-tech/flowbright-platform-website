@@ -159,7 +159,9 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      apiDomain: process.env.NUXT_PUBLIC_API_DOMAIN || 'https://flowbright-platform-api.onrender.com'
+      apiDomain: process.env.NUXT_PUBLIC_API_DOMAIN || 'https://flowbright-platform-api.onrender.com',
+      gaMeasurementId: process.env.NUXT_PUBLIC_GA_MEASUREMENT_ID || '',
+      clarityProjectId: process.env.NUXT_PUBLIC_CLARITY_PROJECT_ID || ''
     }
   },
 
