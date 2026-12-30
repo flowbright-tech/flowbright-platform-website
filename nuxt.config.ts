@@ -2,6 +2,30 @@
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+const googleTagId = (
+  process.env.NUXT_PUBLIC_GOOGLE_TAG_ID ||
+  process.env.NUXT_PUBLIC_GA_MEASUREMENT_ID ||
+  ''
+).trim()
+const isValidBuildGoogleTagId = /^(GTM|GT|G|AW)-[A-Z0-9]+$/i.test(googleTagId)
+
+const clarityProjectId = (process.env.NUXT_PUBLIC_CLARITY_PROJECT_ID || '').trim()
+
+const headScripts: Array<Record<string, any>> = []
+if (isValidBuildGoogleTagId) {
+  headScripts.push(
+    {
+      id: 'srp-google-tag-script',
+      async: true,
+      src: `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(googleTagId)}`
+    },
+    {
+      id: 'srp-google-tag-init',
+      innerHTML: `window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());`
+    }
+  )
+}
+
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
 
@@ -149,7 +173,8 @@ export default defineNuxtConfig({
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap' }
-      ]
+      ],
+      script: headScripts
     }
   },
 
@@ -160,8 +185,9 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       apiDomain: process.env.NUXT_PUBLIC_API_DOMAIN || 'https://flowbright-platform-api.onrender.com',
-      gaMeasurementId: process.env.NUXT_PUBLIC_GA_MEASUREMENT_ID || '',
-      clarityProjectId: process.env.NUXT_PUBLIC_CLARITY_PROJECT_ID || ''
+      googleTagId,
+      gaMeasurementId: googleTagId,
+      clarityProjectId
     }
   },
 

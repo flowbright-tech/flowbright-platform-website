@@ -6,13 +6,16 @@ declare global {
   }
 }
 
-export const GA_SCRIPT_ID = 'srp-ga4-script'
+export const GOOGLE_TAG_SCRIPT_ID = 'srp-google-tag-script'
+export const GA_SCRIPT_ID = GOOGLE_TAG_SCRIPT_ID
 export const CLARITY_SCRIPT_ID = 'srp-clarity-script'
 
-export const isValidGaMeasurementId = (id?: string | null): boolean => {
+export const isValidGoogleTagId = (id?: string | null): boolean => {
   const trimmed = (id || '').trim()
-  return /^(G|GT|AW)-[A-Z0-9]+$/i.test(trimmed)
+  return /^(GTM|GT|G|AW)-[A-Z0-9]+$/i.test(trimmed)
 }
+
+export const isValidGaMeasurementId = isValidGoogleTagId
 
 export const isValidClarityProjectId = (id?: string | null): boolean => {
   const trimmed = (id || '').trim()
@@ -20,46 +23,52 @@ export const isValidClarityProjectId = (id?: string | null): boolean => {
 }
 
 /**
- * Initializes Google Analytics 4 (gtag.js) asynchronously and idempotently on the client.
- * Sets `send_page_view: false` so SPA route tracking can report page views without duplicates.
+ * Initializes Google Tag (`https://www.googletagmanager.com/gtm.js?id=...`)
+ * asynchronously and idempotently on the client.
  */
-export const initGoogleAnalytics = (measurementId?: string | null): boolean => {
+export const initGoogleTag = (tagId?: string | null): boolean => {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false
-  const id = (measurementId || '').trim()
-  if (!isValidGaMeasurementId(id)) return false
+  const id = (tagId || '').trim()
+  if (!isValidGoogleTagId(id)) return false
 
   window.dataLayer = window.dataLayer || []
   if (typeof window.gtag !== 'function') {
-    window.gtag = function gtag(...args: unknown[]) {
-      window.dataLayer?.push(args)
+    window.gtag = function gtag() {
+      // eslint-disable-next-line prefer-rest-params
+      window.dataLayer?.push(arguments)
     }
   }
 
-  if (!document.getElementById(GA_SCRIPT_ID)) {
+  const existingScript =
+    document.getElementById(GOOGLE_TAG_SCRIPT_ID) ||
+    document.querySelector(`script[src*="googletagmanager.com/gtm.js?id=${encodeURIComponent(id)}"]`)
+
+  if (!existingScript) {
     const script = document.createElement('script')
-    script.id = GA_SCRIPT_ID
+    script.id = GOOGLE_TAG_SCRIPT_ID
     script.async = true
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`
+    script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(id)}`
     document.head.appendChild(script)
 
     window.gtag('js', new Date())
-    window.gtag('config', id, { send_page_view: false })
   }
 
   return true
 }
 
+export const initGoogleAnalytics = initGoogleTag
+
 /**
- * Sends a SPA page_view event to Google Analytics 4.
+ * Sends a SPA page_view event via Google Tag (`gtag`).
  */
 export const trackPageView = (
-  measurementId: string,
+  tagId: string,
   pagePath: string,
   pageTitle?: string
 ): void => {
   if (typeof window === 'undefined' || typeof window.gtag !== 'function') return
-  const id = (measurementId || '').trim()
-  if (!isValidGaMeasurementId(id)) return
+  const id = (tagId || '').trim()
+  if (!isValidGoogleTagId(id)) return
 
   window.gtag('event', 'page_view', {
     send_to: id,
@@ -98,7 +107,7 @@ export const initMicrosoftClarity = (projectId?: string | null): boolean => {
 }
 
 /**
- * Composable for recording custom GA4 events and Microsoft Clarity tags safely.
+ * Composable for recording custom Google Tag events and Microsoft Clarity tags safely.
  */
 export const useAnalytics = () => {
   const trackEvent = (eventName: string, params?: Record<string, unknown>) => {
