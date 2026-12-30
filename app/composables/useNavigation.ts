@@ -24,6 +24,16 @@ export const useNavigation = () => {
       }
     ]
 
+    // Admin only: Insight Dashboard (Month/Year Income & Profit Comparison)
+    if (isAdmin.value) {
+      items.push({
+        key: 'insight_dashboard',
+        labelKey: 'nav.insight_dashboard',
+        icon: 'i-heroicons-presentation-chart-bar',
+        to: localePath('/insight-dashboard')
+      })
+    }
+
     // Customer management is hidden for logistic, pos, and linebot company types
     if (!isSimplifiedCompany.value) {
       items.push({

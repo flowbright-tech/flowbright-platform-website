@@ -135,6 +135,17 @@
           color="neutral"
           variant="soft"
           size="xs"
+          icon="i-heroicons-presentation-chart-bar"
+          :to="localePath('/insight-dashboard')"
+          class="rounded-lg font-semibold px-3 py-1.5 shrink-0"
+        >
+          {{ $t('nav.insight_dashboard') }}
+        </UButton>
+
+        <UButton
+          color="neutral"
+          variant="soft"
+          size="xs"
           icon="i-heroicons-sparkles"
           :to="localePath('/ai-insights')"
           class="rounded-lg font-semibold px-3 py-1.5 shrink-0"

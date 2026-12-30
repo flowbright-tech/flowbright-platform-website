@@ -88,6 +88,22 @@ describe('useNavigation Composable', () => {
     expect(aiItem).toBeUndefined()
   })
 
+  it('should display Insight Dashboard navigation item for admin role', () => {
+    setUserRole('admin')
+    const { navItems } = useNavigation()
+    const insightItem = navItems.value.find(item => item.key === 'insight_dashboard')
+    expect(insightItem).toBeDefined()
+    expect(insightItem?.to).toBe('/insight-dashboard')
+    expect(insightItem?.labelKey).toBe('nav.insight_dashboard')
+  })
+
+  it('should hide Insight Dashboard navigation item for non-admin user role', () => {
+    setUserRole('user')
+    const { navItems } = useNavigation()
+    const insightItem = navItems.value.find(item => item.key === 'insight_dashboard')
+    expect(insightItem).toBeUndefined()
+  })
+
   it('should show boms submenu item when bom_flg is true or omitted', () => {
     const { setBomFlg } = useAuthEngine()
     setUserRole('admin')

@@ -1,0 +1,227 @@
+<template>
+  <div class="space-y-5 sm:space-y-6 max-w-7xl mx-auto pb-10">
+    <!-- Non-Admin Permission Restriction Banner -->
+    <div
+      v-if="!isAdmin"
+      class="p-8 sm:p-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-center space-y-4 shadow-sm"
+    >
+      <UIcon name="i-heroicons-lock-closed" class="w-12 h-12 text-amber-500 mx-auto" />
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white">
+        {{ $t('insight_dashboard.access_restricted_title') }}
+      </h2>
+      <p class="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+        {{ $t('insight_dashboard.access_restricted_desc') }}
+      </p>
+      <UButton color="neutral" variant="outline" :to="localePath('/')" class="font-bold">
+        {{ locale === 'th' ? 'กลับไปยังหน้าแรก' : 'Return to Dashboard' }}
+      </UButton>
+    </div>
+
+    <!-- Admin Content -->
+    <template v-else>
+      <!-- Page Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/60 dark:border-slate-800/80">
+        <div>
+          <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+              <UIcon name="i-heroicons-presentation-chart-bar" class="w-5 h-5" />
+            </div>
+            <span>{{ $t('insight_dashboard.title') }}</span>
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            {{ $t('insight_dashboard.subtitle') }}
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80">
+            <UIcon name="i-heroicons-globe-asia-australia" class="w-4 h-4 text-indigo-500" />
+            <span>{{ insightData?.timezone || clientTimezone }}</span>
+          </span>
+          <span
+            v-if="formattedUpdatedAt"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 tabular-nums"
+          >
+            <UIcon name="i-heroicons-clock" class="w-4 h-4 text-slate-400" />
+            <span>{{ $t('dashboard.last_updated') }} {{ formattedUpdatedAt }}</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Comparison Control Studio -->
+      <InsightControlBar
+        :group-by="groupBy"
+        :selected-year="selectedYear"
+        :compare-year="compareYear"
+        :start-year="startYear"
+        :end-year="endYear"
+        :available-years="availableYears"
+        :metric-lens="metricLens"
+        :is-loading="isLoading"
+        @change-group-by="setGroupBy"
+        @update:selected-year="handleSelectedYearChange"
+        @update:compare-year="handleCompareYearChange"
+        @update:start-year="handleStartYearChange"
+        @update:end-year="handleEndYearChange"
+        @update:metric-lens="(val) => (metricLens = val)"
+        @apply-range="applyYearRangePreset"
+        @refresh="fetchInsight()"
+      />
+
+      <!-- Error Banner -->
+      <div
+        v-if="errorMsg && !isLoading"
+        class="p-5 rounded-2xl bg-rose-50/90 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div class="flex items-start gap-3">
+          <UIcon name="i-heroicons-exclamation-circle" class="w-6 h-6 text-rose-500 shrink-0 mt-0.5" />
+          <div class="space-y-1">
+            <h3 class="text-sm font-bold text-rose-900 dark:text-rose-200">
+              {{ $t('insight_dashboard.error_title') }}
+            </h3>
+            <p class="text-xs text-rose-700 dark:text-rose-300 leading-relaxed">
+              {{ errorMsg }}
+            </p>
+          </div>
+        </div>
+        <UButton
+          color="error"
+          variant="soft"
+          size="sm"
+          icon="i-heroicons-arrow-path"
+          class="shrink-0 font-semibold"
+          @click="fetchInsight()"
+        >
+          {{ $t('ai_insights.retry_btn') }}
+        </UButton>
+      </div>
+
+      <!-- Loading Skeletons -->
+      <div v-if="isLoading && !insightData" class="space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div
+            v-for="n in 4"
+            :key="`ins-kpi-${n}`"
+            class="glass-panel rounded-2xl p-5 space-y-3 animate-pulse"
+          >
+            <div class="h-3.5 w-28 rounded bg-slate-200 dark:bg-slate-800" />
+            <div class="h-7 w-36 rounded bg-slate-200 dark:bg-slate-800" />
+            <div class="h-4 w-full rounded bg-slate-100 dark:bg-slate-800/70" />
+          </div>
+        </div>
+        <div class="glass-panel rounded-2xl p-6 space-y-4 animate-pulse">
+          <div class="h-5 w-64 rounded bg-slate-200 dark:bg-slate-800" />
+          <div class="h-72 rounded-xl bg-slate-100 dark:bg-slate-800/60" />
+        </div>
+        <div class="glass-panel rounded-2xl p-6 space-y-3 animate-pulse">
+          <div class="h-5 w-56 rounded bg-slate-200 dark:bg-slate-800" />
+          <div v-for="r in 5" :key="r" class="h-10 rounded-lg bg-slate-100 dark:bg-slate-800/60" />
+        </div>
+      </div>
+
+      <!-- Live Insight Visualization -->
+      <template v-else-if="insightData">
+        <InsightKpiCards
+          :insight="insightData"
+          :highlight="highlight"
+        />
+
+        <InsightComparisonChart
+          :insight="insightData"
+          :metric-lens="metricLens"
+        />
+
+        <InsightComparisonTable
+          :insight="insightData"
+          :hide-empty-months="hideEmptyMonths"
+          @update:hide-empty-months="(val) => (hideEmptyMonths = val)"
+        />
+      </template>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalePath } from '#imports'
+import { useAuthEngine } from '../../features/auth/composables/useAuthEngine'
+import { useInsightDashboardEngine } from '../../features/insight-dashboard/composables/useInsightDashboardEngine'
+import InsightControlBar from '../../features/insight-dashboard/components/InsightControlBar.vue'
+import InsightKpiCards from '../../features/insight-dashboard/components/InsightKpiCards.vue'
+import InsightComparisonChart from '../../features/insight-dashboard/components/InsightComparisonChart.vue'
+import InsightComparisonTable from '../../features/insight-dashboard/components/InsightComparisonTable.vue'
+
+const { locale } = useI18n()
+const localePath = useLocalePath()
+const { isAdmin } = useAuthEngine()
+
+const {
+  insightData,
+  isLoading,
+  errorMsg,
+  lastUpdatedAt,
+  groupBy,
+  selectedYear,
+  compareYear,
+  startYear,
+  endYear,
+  metricLens,
+  hideEmptyMonths,
+  clientTimezone,
+  availableYears,
+  highlight,
+  fetchInsight,
+  setGroupBy,
+  applyYearRangePreset
+} = useInsightDashboardEngine()
+
+const formattedUpdatedAt = computed(() => {
+  if (!lastUpdatedAt.value) return ''
+  try {
+    const d = new Date(lastUpdatedAt.value)
+    if (isNaN(d.getTime())) return ''
+    return d.toLocaleTimeString(locale.value === 'th' ? 'th-TH' : 'en-US', {
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  } catch {
+    return ''
+  }
+})
+
+const handleSelectedYearChange = (year: number) => {
+  selectedYear.value = year
+  if (compareYear.value === year) {
+    compareYear.value = year - 1
+  }
+  fetchInsight({ group_by: 'month', year, compare_year: compareYear.value })
+}
+
+const handleCompareYearChange = (year: number) => {
+  compareYear.value = year
+  fetchInsight({ group_by: 'month', year: selectedYear.value, compare_year: year })
+}
+
+const handleStartYearChange = (year: number) => {
+  startYear.value = year
+  if (year > endYear.value) {
+    endYear.value = year
+  }
+  fetchInsight({ group_by: 'year', start_year: startYear.value, end_year: endYear.value })
+}
+
+const handleEndYearChange = (year: number) => {
+  endYear.value = year
+  if (year < startYear.value) {
+    startYear.value = year
+  }
+  fetchInsight({ group_by: 'year', start_year: startYear.value, end_year: endYear.value })
+}
+
+onMounted(() => {
+  if (isAdmin.value) {
+    fetchInsight()
+  }
+})
+</script>
