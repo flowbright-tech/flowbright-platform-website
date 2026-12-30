@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@iconify-json/heroicons": "^1.2.3",
-    "@iconify-json/lucide": "^1.2.169",
+    "@iconify-json/lucide": "^1.2.170",
     "@nuxt/test-utils": "^4.5.0",
     "@types/node": "^26.6.12",
     "@vite-pwa/nuxt": "^2.0.5",
