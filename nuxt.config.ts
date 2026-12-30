@@ -65,6 +65,7 @@ export default defineNuxtConfig({
   },
 
   pwa: {
+    registerType: 'autoUpdate',
     manifest: {
       name: 'SRP',
       short_name: 'SRP',
@@ -87,7 +88,21 @@ export default defineNuxtConfig({
       ]
     },
     generateSW: {
-      navigateFallback: '/'
+      navigateFallback: '/',
+      skipWaiting: true,
+      clientsClaim: true,
+      cleanupOutdatedCaches: true,
+      globIgnores: ['_nuxt/builds/latest.json', '**/_nuxt/builds/latest.json'],
+      runtimeCaching: [
+        {
+          urlPattern: /\/_nuxt\/builds\/latest\.json(\?.*)?$/,
+          handler: 'NetworkOnly'
+        }
+      ]
+    },
+    client: {
+      installPrompt: false,
+      periodicSyncForUpdates: 60
     },
     devOptions: {
       enabled: false,
