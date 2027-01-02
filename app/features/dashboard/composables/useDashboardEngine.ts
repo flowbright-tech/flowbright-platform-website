@@ -1,8 +1,16 @@
 import { computed, ref, watch } from 'vue'
 import { useState } from '#imports'
-import type { DashboardData, DashboardMetric, DashboardPeriod, FinancialPeriodMetrics, FinancialByDate } from '../types'
+import type {
+  DashboardData,
+  DashboardMetric,
+  DashboardPeriod,
+  FinancialPeriodMetrics,
+  FinancialByDate,
+  PaymentMethodIncomeItem
+} from '../types'
 import { useAuthEngine } from '../../auth/composables/useAuthEngine'
 import { useApiFetch } from '../../../composables/useApiFetch'
+import { useBranchFilter } from '../../../composables/useBranchFilter'
 
 /**
  * Safely computes profit margin percentage rounded to 1 decimal place
@@ -177,6 +185,175 @@ export const computeResponsiveChartDimensions = (
   }
 }
 
+export interface PaymentPieSlice {
+  key: string
+  paymentMethod: string
+  income: number
+  profit: number
+  profitMarginPct: number
+  totalOrders: number
+  averageOrderValue: number
+  sharePct: number
+  orderSharePct: number
+  color: string
+  bgClass: string
+  startAngle: number
+  endAngle: number
+  midAngle: number
+  labelX: number
+  labelY: number
+  path: string
+  isFullCircle: boolean
+}
+
+const PAYMENT_CHANNEL_PALETTE: Record<string, { color: string; bgClass: string }> = {
+  cash: { color: '#10b981', bgClass: 'bg-emerald-500' },
+  credit_card: { color: '#6366f1', bgClass: 'bg-indigo-500' },
+  internet_banking: { color: '#0ea5e9', bgClass: 'bg-sky-500' },
+  bank_transfer: { color: '#0ea5e9', bgClass: 'bg-sky-500' },
+  promptpay: { color: '#8b5cf6', bgClass: 'bg-violet-500' },
+  qr: { color: '#8b5cf6', bgClass: 'bg-violet-500' },
+  transfer: { color: '#0ea5e9', bgClass: 'bg-sky-500' },
+  unknown: { color: '#94a3b8', bgClass: 'bg-slate-400' }
+}
+
+const FALLBACK_PIE_PALETTE: Array<{ color: string; bgClass: string }> = [
+  { color: '#f59e0b', bgClass: 'bg-amber-500' },
+  { color: '#ec4899', bgClass: 'bg-pink-500' },
+  { color: '#14b8a6', bgClass: 'bg-teal-500' },
+  { color: '#f97316', bgClass: 'bg-orange-500' },
+  { color: '#a855f7', bgClass: 'bg-purple-500' }
+]
+
+export const getPaymentChannelColor = (method: string, index: number): { color: string; bgClass: string } => {
+  const normalized = (method || '').trim().toLowerCase().replace(/[\s-]+/g, '_')
+  if (PAYMENT_CHANNEL_PALETTE[normalized]) {
+    return PAYMENT_CHANNEL_PALETTE[normalized]!
+  }
+  return FALLBACK_PIE_PALETTE[index % FALLBACK_PIE_PALETTE.length]!
+}
+
+const polarToCartesian = (cx: number, cy: number, radius: number, angleDeg: number) => {
+  const rad = ((angleDeg - 90) * Math.PI) / 180
+  return {
+    x: cx + radius * Math.cos(rad),
+    y: cy + radius * Math.sin(rad)
+  }
+}
+
+const describeDonutArc = (
+  cx: number,
+  cy: number,
+  outerRadius: number,
+  innerRadius: number,
+  startAngle: number,
+  endAngle: number
+): string => {
+  const outerStart = polarToCartesian(cx, cy, outerRadius, startAngle)
+  const outerEnd = polarToCartesian(cx, cy, outerRadius, endAngle)
+  const innerEnd = polarToCartesian(cx, cy, innerRadius, endAngle)
+  const innerStart = polarToCartesian(cx, cy, innerRadius, startAngle)
+  const largeArcFlag = endAngle - startAngle > 180 ? 1 : 0
+
+  return [
+    `M ${outerStart.x.toFixed(2)} ${outerStart.y.toFixed(2)}`,
+    `A ${outerRadius} ${outerRadius} 0 ${largeArcFlag} 1 ${outerEnd.x.toFixed(2)} ${outerEnd.y.toFixed(2)}`,
+    `L ${innerEnd.x.toFixed(2)} ${innerEnd.y.toFixed(2)}`,
+    `A ${innerRadius} ${innerRadius} 0 ${largeArcFlag} 0 ${innerStart.x.toFixed(2)} ${innerStart.y.toFixed(2)}`,
+    'Z'
+  ].join(' ')
+}
+
+/**
+ * Builds SVG donut/pie chart slices for income by payment channel.
+ */
+export const buildPaymentPieSlices = (
+  items: PaymentMethodIncomeItem[],
+  options?: { cx?: number; cy?: number; outerRadius?: number; innerRadius?: number }
+): PaymentPieSlice[] => {
+  const cx = options?.cx ?? 120
+  const cy = options?.cy ?? 120
+  const outerRadius = options?.outerRadius ?? 100
+  const innerRadius = options?.innerRadius ?? 58
+  const labelRadius = (outerRadius + innerRadius) / 2
+
+  const valid = (items || [])
+    .filter(item => Number(item.income ?? 0) > 0)
+    .sort((a, b) => Number(b.income ?? 0) - Number(a.income ?? 0))
+
+  const totalIncome = valid.reduce((sum, item) => sum + Number(item.income ?? 0), 0)
+  if (valid.length === 0 || totalIncome <= 0) return []
+
+  let currentAngle = 0
+  return valid.map((item, idx) => {
+    const income = Number(item.income ?? 0)
+    const sharePct =
+      item.income_share_pct && item.income_share_pct > 0
+        ? Number(item.income_share_pct)
+        : Number(((income / totalIncome) * 100).toFixed(1))
+
+    const sweepAngle = (income / totalIncome) * 360
+    const isFullCircle = valid.length === 1 || sweepAngle >= 359.9
+    const startAngle = currentAngle
+    const endAngle = isFullCircle ? 359.99 : currentAngle + sweepAngle
+    const midAngle = isFullCircle ? 0 : startAngle + sweepAngle / 2
+    currentAngle += sweepAngle
+
+    const labelPt = polarToCartesian(cx, cy, labelRadius, midAngle)
+    const palette = getPaymentChannelColor(item.payment_method, idx)
+
+    return {
+      key: `${item.payment_method}-${idx}`,
+      paymentMethod: item.payment_method || 'Unknown',
+      income,
+      profit: Number(item.profit ?? 0),
+      profitMarginPct: Number(item.profit_margin_pct ?? 0),
+      totalOrders: Number(item.total_orders ?? 0),
+      averageOrderValue: Number(item.average_order_value ?? 0),
+      sharePct,
+      orderSharePct: Number(item.order_share_pct ?? 0),
+      color: palette.color,
+      bgClass: palette.bgClass,
+      startAngle,
+      endAngle,
+      midAngle,
+      labelX: labelPt.x,
+      labelY: labelPt.y,
+      path: isFullCircle
+        ? ''
+        : describeDonutArc(cx, cy, outerRadius, innerRadius, startAngle, endAngle),
+      isFullCircle
+    }
+  })
+}
+
+export const formatPaymentChannelLabel = (
+  method: string,
+  t: (key: string) => string
+): string => {
+  const normalized = (method || '').trim().toLowerCase().replace(/[\s-]+/g, '_')
+  switch (normalized) {
+    case 'cash':
+      return t('orders.payment_cash') || 'Cash'
+    case 'credit_card':
+      return t('orders.payment_credit_card') || 'Credit Card'
+    case 'internet_banking':
+    case 'bank_transfer':
+    case 'transfer':
+      return t('orders.payment_internet_banking') || 'Internet Banking'
+    case 'promptpay':
+    case 'qr':
+      return t('dashboard.payment_promptpay') || 'PromptPay / QR'
+    case 'unknown':
+    case '':
+      return t('dashboard.payment_unknown') || 'Other / Unspecified'
+    default:
+      return method
+        .replace(/[_-]+/g, ' ')
+        .replace(/\b\w/g, c => c.toUpperCase())
+  }
+}
+
 /**
  * Formats a date string (YYYY-MM-DD or ISO) to show only the day of month (e.g. "29")
  */
@@ -249,6 +426,7 @@ export const formatDailyChartMonthTitle = (
 export const useDashboardEngine = () => {
   const { session } = useAuthEngine()
   const { apiFetch } = useApiFetch()
+  const { effectiveBranchId } = useBranchFilter()
 
   const dashboardData = useState<DashboardData | null>('srp_dashboard_data', () => null)
   const isLoading = useState<boolean>('srp_dashboard_loading', () => false)
@@ -256,7 +434,7 @@ export const useDashboardEngine = () => {
   const lastUpdatedAt = useState<string | null>('srp_dashboard_updated_at', () => null)
   const selectedPeriod = ref<DashboardPeriod>('monthly')
 
-  const fetchDashboard = async () => {
+  const fetchDashboard = async (branchIdOverride?: string) => {
     const token = session.value?.token
     if (!token) {
       dashboardData.value = null
@@ -267,7 +445,13 @@ export const useDashboardEngine = () => {
     errorMsg.value = null
 
     try {
-      const res = await apiFetch('/api/v1/dashboard')
+      const targetBranchId =
+        branchIdOverride !== undefined ? branchIdOverride.trim() : effectiveBranchId.value
+      const url = targetBranchId
+        ? `/api/v1/dashboard?branch_id=${encodeURIComponent(targetBranchId)}`
+        : '/api/v1/dashboard'
+
+      const res = await apiFetch(url)
       if (!res.ok) {
         throw new Error(`Failed to fetch dashboard metrics: ${res.status} ${res.statusText}`)
       }
@@ -320,6 +504,15 @@ export const useDashboardEngine = () => {
   // Daily by_date records
   const dailyFinancialRecords = computed<FinancialByDate[]>(() => {
     return dashboardData.value?.financial?.by_date || []
+  })
+
+  // Payment channel income breakdown for active period
+  const currentPaymentMethods = computed<PaymentMethodIncomeItem[]>(() => {
+    const pm = dashboardData.value?.income_by_payment_method
+    if (!pm) return []
+    if (selectedPeriod.value === 'daily') return pm.daily || []
+    if (selectedPeriod.value === 'yearly') return pm.yearly || []
+    return pm.monthly || []
   })
 
   // Format THB currency with 2 decimal places
@@ -405,6 +598,7 @@ export const useDashboardEngine = () => {
     currentFinancial,
     profitMarginPct,
     dailyFinancialRecords,
+    currentPaymentMethods,
     metrics,
     fetchDashboard,
     formatCurrency

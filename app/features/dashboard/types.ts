@@ -68,6 +68,26 @@ export interface LowStockItem {
   unit: string
 }
 
+export interface PaymentMethodIncomeItem {
+  payment_method: string
+  total_sales: number
+  discount: number
+  income: number
+  total_cost: number
+  profit: number
+  profit_margin_pct: number
+  total_orders: number
+  average_order_value: number
+  income_share_pct: number
+  order_share_pct: number
+}
+
+export interface PaymentMethodSummary {
+  daily: PaymentMethodIncomeItem[]
+  monthly: PaymentMethodIncomeItem[]
+  yearly: PaymentMethodIncomeItem[]
+}
+
 export interface DashboardData {
   financial: FinancialSummary
   customers: CustomerSummary
@@ -75,6 +95,7 @@ export interface DashboardData {
   forecast_trend: ForecastTrendItem[]
   top_sales_packages: TopSalesPackage[]
   low_stock_items: LowStockItem[]
+  income_by_payment_method?: PaymentMethodSummary
 }
 
 export interface DashboardApiResponse {
