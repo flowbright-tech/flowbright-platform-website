@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-5 sm:space-y-6 max-w-7xl mx-auto pb-10">
+  <div class="space-y-5 sm:space-y-6 w-full max-w-[1600px] mx-auto pb-10">
     <!-- Non-Admin Permission Restriction Banner -->
     <div
       v-if="!isAdmin"
@@ -34,6 +34,10 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-200/80 dark:border-violet-500/25">
+            <UIcon name="i-heroicons-building-storefront" class="w-4 h-4 text-violet-500" />
+            <span>{{ activeBranchScopeLabel }}</span>
+          </span>
           <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80">
             <UIcon name="i-heroicons-globe-asia-australia" class="w-4 h-4 text-indigo-500" />
             <span>{{ insightData?.timezone || clientTimezone }}</span>
@@ -55,14 +59,22 @@
         :compare-year="compareYear"
         :start-year="startYear"
         :end-year="endYear"
+        :selected-month="selectedMonth"
+        :compare-month="compareMonth"
         :available-years="availableYears"
         :metric-lens="metricLens"
         :is-loading="isLoading"
+        :show-branch-filter="canFilterBranches && branches.length > 0"
+        :selected-branch-id="selectedBranchId"
+        :branch-options="branchFilterOptions"
         @change-group-by="setGroupBy"
         @update:selected-year="handleSelectedYearChange"
         @update:compare-year="handleCompareYearChange"
         @update:start-year="handleStartYearChange"
         @update:end-year="handleEndYearChange"
+        @update:selected-month="handleSelectedMonthChange"
+        @update:compare-month="handleCompareMonthChange"
+        @update:selected-branch-id="handleBranchChange"
         @update:metric-lens="(val) => (metricLens = val)"
         @apply-range="applyYearRangePreset"
         @refresh="fetchInsight()"
@@ -129,12 +141,28 @@
         <InsightComparisonChart
           :insight="insightData"
           :metric-lens="metricLens"
+          :selected-month="selectedMonth"
+          @select-month="handleSelectedMonthChange"
+        />
+
+        <!-- Top Sales Detail & Period Comparison (Products, Categories, Payment Channels) -->
+        <InsightTopSalesSection
+          v-if="insightData.top_sales"
+          :top-sales="insightData.top_sales"
+          :sort-by="topSalesSortBy"
+          :limit="topSalesLimit"
+          :selected-month="selectedMonth"
+          @update:sort-by="handleSortByChange"
+          @update:limit="handleLimitChange"
+          @clear-month="handleSelectedMonthChange(0)"
         />
 
         <InsightComparisonTable
           :insight="insightData"
           :hide-empty-months="hideEmptyMonths"
+          :selected-month="selectedMonth"
           @update:hide-empty-months="(val) => (hideEmptyMonths = val)"
+          @select-month="handleSelectedMonthChange"
         />
       </template>
     </template>
@@ -146,15 +174,30 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLocalePath } from '#imports'
 import { useAuthEngine } from '../../features/auth/composables/useAuthEngine'
-import { useInsightDashboardEngine } from '../../features/insight-dashboard/composables/useInsightDashboardEngine'
+import { useBranchFilter, formatBranchLabel } from '../../composables/useBranchFilter'
+import {
+  formatInsightDateMMM,
+  useInsightDashboardEngine
+} from '../../features/insight-dashboard/composables/useInsightDashboardEngine'
+import type { InsightSortBy } from '../../features/insight-dashboard/types'
 import InsightControlBar from '../../features/insight-dashboard/components/InsightControlBar.vue'
 import InsightKpiCards from '../../features/insight-dashboard/components/InsightKpiCards.vue'
 import InsightComparisonChart from '../../features/insight-dashboard/components/InsightComparisonChart.vue'
+import InsightTopSalesSection from '../../features/insight-dashboard/components/InsightTopSalesSection.vue'
 import InsightComparisonTable from '../../features/insight-dashboard/components/InsightComparisonTable.vue'
 
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const { isAdmin } = useAuthEngine()
+const {
+  branches,
+  selectedBranchId,
+  selectedBranch,
+  canFilterBranches,
+  isBranchAdmin,
+  fetchBranches,
+  setSelectedBranchId
+} = useBranchFilter()
 
 const {
   insightData,
@@ -166,6 +209,10 @@ const {
   compareYear,
   startYear,
   endYear,
+  selectedMonth,
+  compareMonth,
+  topSalesLimit,
+  topSalesSortBy,
   metricLens,
   hideEmptyMonths,
   clientTimezone,
@@ -176,15 +223,44 @@ const {
   applyYearRangePreset
 } = useInsightDashboardEngine()
 
+const branchFilterOptions = computed(() => {
+  const allLabel = branches.value.length > 0
+    ? t('dashboard.all_branches_summary_count', { count: branches.value.length })
+    : t('dashboard.all_branches_summary')
+
+  return [
+    { value: '', label: allLabel },
+    ...branches.value.map(branch => ({
+      value: branch.id,
+      label: formatBranchLabel(branch, locale.value) + (branch.is_main ? ` (${t('dashboard.main_branch_tag')})` : '')
+    }))
+  ]
+})
+
+const activeBranchScopeLabel = computed(() => {
+  if (selectedBranch.value) {
+    return formatBranchLabel(selectedBranch.value, locale.value)
+  }
+  if (isBranchAdmin.value) {
+    return t('dashboard.assigned_branch_scope')
+  }
+  return branches.value.length > 0
+    ? t('dashboard.all_branches_summary_count', { count: branches.value.length })
+    : t('dashboard.all_branches_summary')
+})
+
 const formattedUpdatedAt = computed(() => {
   if (!lastUpdatedAt.value) return ''
   try {
     const d = new Date(lastUpdatedAt.value)
     if (isNaN(d.getTime())) return ''
-    return d.toLocaleTimeString(locale.value === 'th' ? 'th-TH' : 'en-US', {
+    const datePart = formatInsightDateMMM(lastUpdatedAt.value)
+    const timePart = d.toLocaleTimeString('en-US', {
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
+      hour12: false
     })
+    return `${datePart} ${timePart}`
   } catch {
     return ''
   }
@@ -219,8 +295,41 @@ const handleEndYearChange = (year: number) => {
   fetchInsight({ group_by: 'year', start_year: startYear.value, end_year: endYear.value })
 }
 
+const handleSelectedMonthChange = (month: number) => {
+  selectedMonth.value = month
+  compareMonth.value = month
+  fetchInsight({
+    month,
+    compare_month: month
+  })
+}
+
+const handleCompareMonthChange = (month: number) => {
+  compareMonth.value = month
+  fetchInsight({
+    month: selectedMonth.value,
+    compare_month: month
+  })
+}
+
+const handleSortByChange = (sort: InsightSortBy) => {
+  topSalesSortBy.value = sort
+  fetchInsight({ sort_by: sort })
+}
+
+const handleLimitChange = (limit: number) => {
+  topSalesLimit.value = limit
+  fetchInsight({ limit })
+}
+
+const handleBranchChange = (branchId: string) => {
+  setSelectedBranchId(branchId)
+  fetchInsight({ branch_id: branchId })
+}
+
 onMounted(() => {
   if (isAdmin.value) {
+    fetchBranches()
     fetchInsight()
   }
 })

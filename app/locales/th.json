@@ -159,7 +159,19 @@
     "stock_label": "คงเหลือ:",
     "reserved_label": "สำรอง:",
     "out_of_stock": "สินค้าหมด",
-    "low_stock": "สต็อกต่ำ"
+    "low_stock": "สต็อกต่ำ",
+    "payment_channel_title": "สัดส่วนรายได้ตามช่องทางการชำระเงิน",
+    "payment_channel_subtitle": "แสดงสัดส่วนรายได้ กำไร อัตรากำไร และยอดสั่งซื้อเฉลี่ยแยกตามช่องทางชำระเงิน",
+    "payment_channels_unit": "ช่องทาง",
+    "no_payment_channel_data": "ยังไม่มีข้อมูลรายได้ตามช่องทางชำระเงินในช่วงเวลานี้",
+    "payment_promptpay": "พร้อมเพย์ / QR",
+    "payment_unknown": "อื่นๆ / ไม่ระบุ",
+    "avg_order_value_short": "เฉลี่ย/บิล:",
+    "branch_filter_label": "เลือกสาขา",
+    "all_branches_summary": "ทุกสาขา (ภาพรวมทั้งหมด)",
+    "all_branches_summary_count": "ทุกสาขา ({count} สาขา)",
+    "main_branch_tag": "สาขาหลัก",
+    "assigned_branch_scope": "สาขาที่รับผิดชอบ"
   },
   "customers": {
     "title": "จัดการข้อมูลลูกค้า (Customer Master)",
@@ -902,6 +914,26 @@
     "col_yoy_profit": "กำไร YoY",
     "total_row": "รวมทั้งปี",
     "no_data": "ไม่พบข้อมูลสำหรับช่วงเวลาที่เลือก",
-    "error_title": "ไม่สามารถโหลดข้อมูลแดชบอร์ดวิเคราะห์เปรียบเทียบได้"
+    "error_title": "ไม่สามารถโหลดข้อมูลแดชบอร์ดวิเคราะห์เปรียบเทียบได้",
+    "month_focus": "เจาะจงเดือน",
+    "compare_month": "เดือนที่เทียบ",
+    "all_months": "ทุกเดือน (ทั้งปี)",
+    "top_sales_title": "สรุปยอดขายสูงสุดและรายละเอียดเปรียบเทียบ",
+    "sort_income": "รายได้",
+    "sort_sales": "ยอดขาย",
+    "sort_profit": "กำไร",
+    "sort_quantity": "จำนวนชิ้น",
+    "sort_orders": "คำสั่งซื้อ",
+    "tab_products": "สินค้าขายดี",
+    "tab_categories": "หมวดหมู่สินค้า",
+    "tab_payment_channels": "ช่องทางชำระเงิน",
+    "top_sales_search": "ค้นหาสินค้าหรือหมวดหมู่...",
+    "no_top_sales_data": "ไม่พบข้อมูลยอดขายในช่วงเวลาที่เลือก",
+    "col_product": "สินค้า / SKU",
+    "col_category": "หมวดหมู่",
+    "col_growth": "เติบโต",
+    "col_share": "สัดส่วน",
+    "col_qty_orders": "จำนวน / ออเดอร์",
+    "products_unit": "สินค้า"
   }
 }

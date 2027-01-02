@@ -40,19 +40,19 @@
       </p>
     </div>
 
-    <div v-else class="relative w-full">
+    <div v-else ref="chartViewportRef" class="relative w-full min-w-0">
       <div
-        v-if="chartGroups.length > 6"
-        class="sm:hidden flex items-center justify-end gap-1 text-[11px] font-medium text-slate-400 mb-1.5"
+        v-if="needsHorizontalScroll"
+        class="flex items-center justify-end gap-1 text-[11px] font-medium text-slate-400 mb-1.5"
       >
         <UIcon name="i-heroicons-arrows-right-left" class="w-3.5 h-3.5" />
         <span>{{ $t('dashboard.swipe_to_explore') }}</span>
       </div>
 
-      <div class="w-full overflow-x-auto pb-1">
-        <div :style="{ minWidth: `${minChartPixelWidth}px` }" class="w-full">
+      <div class="w-full" :class="needsHorizontalScroll ? 'overflow-x-auto pb-1' : 'overflow-x-hidden'">
+        <div :style="needsHorizontalScroll ? { width: `${svgWidth}px` } : undefined" class="w-full">
           <svg
-            class="w-full h-[270px] sm:h-[320px] overflow-visible select-none"
+            class="block w-full h-[290px] select-none"
             :viewBox="`0 0 ${svgWidth} 290`"
             preserveAspectRatio="xMidYMid meet"
             @mouseleave="hoveredIdx = null"
@@ -120,16 +120,20 @@
               class="cursor-pointer"
               @mouseenter="hoveredIdx = idx"
               @touchstart.passive="hoveredIdx = idx"
-              @click="hoveredIdx = hoveredIdx === idx ? null : idx"
+              @click="handleGroupClick(grp, idx)"
             >
-              <!-- Hover Column Backdrop -->
+              <!-- Hover / Selected Column Backdrop -->
               <rect
                 :x="grp.centerX - grp.groupWidth / 2"
                 y="30"
                 :width="grp.groupWidth"
                 :height="baselineY - 30"
                 rx="8"
-                :class="hoveredIdx === idx ? 'fill-indigo-500/10 dark:fill-indigo-400/12' : 'fill-transparent'"
+                :class="grp.isSelected
+                  ? 'fill-indigo-500/15 dark:fill-indigo-400/18 stroke-indigo-500/40 stroke-1'
+                  : hoveredIdx === idx
+                    ? 'fill-indigo-500/10 dark:fill-indigo-400/12'
+                    : 'fill-transparent'"
               />
 
               <!-- Primary Bar (Left) -->
@@ -141,11 +145,14 @@
                 class="transition-opacity duration-150"
               />
               <text
-                v-if="grp.primaryVal > 0 && (showBarValues || hoveredIdx === idx)"
+                v-if="grp.primaryVal > 0"
                 :x="grp.xPrimary + grp.barWidth / 2"
-                :y="grp.yPrimary - 6"
+                :y="grp.primaryLabelY"
                 text-anchor="middle"
-                class="font-mono text-[10px] font-bold"
+                paint-order="stroke"
+                stroke-linejoin="round"
+                :opacity="hoveredIdx !== null && hoveredIdx !== idx ? 0.45 : 1"
+                class="pointer-events-none stroke-white/95 dark:stroke-slate-900/95 stroke-[3] font-mono text-[10px] font-bold transition-opacity duration-150"
                 :class="grp.primaryTextClass"
               >
                 {{ formatInsightCompact(grp.primaryVal) }}
@@ -160,23 +167,26 @@
                 class="transition-opacity duration-150"
               />
               <text
-                v-if="grp.secondaryVal > 0 && (showBarValues || hoveredIdx === idx)"
+                v-if="grp.secondaryVal > 0"
                 :x="grp.xSecondary + grp.barWidth / 2"
-                :y="grp.ySecondary - 6"
+                :y="grp.secondaryLabelY"
                 text-anchor="middle"
-                class="font-mono text-[10px] font-bold"
+                paint-order="stroke"
+                stroke-linejoin="round"
+                :opacity="hoveredIdx !== null && hoveredIdx !== idx ? 0.45 : 1"
+                class="pointer-events-none stroke-white/95 dark:stroke-slate-900/95 stroke-[3] font-mono text-[10px] font-bold transition-opacity duration-150"
                 :class="grp.secondaryTextClass"
               >
                 {{ formatInsightCompact(grp.secondaryVal) }}
               </text>
 
-              <!-- X-Axis Period Label -->
+              <!-- X-Axis Period Label (Readable Jan-Dec or Year) -->
               <text
                 :x="grp.centerX"
                 :y="baselineY + 24"
                 text-anchor="middle"
                 class="font-sans text-[11px] transition-colors"
-                :class="hoveredIdx === idx
+                :class="grp.isSelected || hoveredIdx === idx
                   ? 'fill-indigo-600 dark:fill-indigo-400 font-extrabold'
                   : 'fill-slate-600 dark:fill-slate-300 font-bold'"
               >
@@ -342,8 +352,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useI18n } from '#imports'
 import type {
   DashboardInsight,
   InsightMetricLens,
@@ -353,18 +363,84 @@ import type {
 import {
   formatInsightCompact,
   formatInsightGrowth,
+  formatInsightMonthShort,
   formatInsightNumber
 } from '../composables/useInsightDashboardEngine'
+import {
+  computeResponsiveChartDimensions,
+  resolveBarPairLabelPositions
+} from '../../dashboard/composables/useDashboardEngine'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   insight: DashboardInsight
   metricLens: InsightMetricLens
+  selectedMonth?: number
+}>(), {
+  selectedMonth: 0
+})
+
+const emit = defineEmits<{
+  (e: 'select-month', month: number): void
 }>()
 
 const { t } = useI18n()
 const hoveredIdx = ref<number | null>(null)
+const chartViewportRef = ref<HTMLElement | null>(null)
+const containerWidth = ref<number>(0)
 
-const plotLeft = 86
+let resizeObserver: ResizeObserver | null = null
+
+const detachObserver = () => {
+  if (resizeObserver) {
+    resizeObserver.disconnect()
+    resizeObserver = null
+  }
+}
+
+const updateContainerWidth = () => {
+  if (chartViewportRef.value) {
+    const measured = Math.floor(chartViewportRef.value.clientWidth)
+    if (measured > 0) {
+      containerWidth.value = measured
+    }
+  }
+}
+
+watch(
+  chartViewportRef,
+  (el) => {
+    detachObserver()
+    if (!el) return
+    updateContainerWidth()
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver((entries) => {
+        const entry = entries[0]
+        if (entry && entry.contentRect.width > 0) {
+          containerWidth.value = Math.floor(entry.contentRect.width)
+        }
+      })
+      resizeObserver.observe(el)
+    }
+  },
+  { flush: 'post' }
+)
+
+onMounted(() => {
+  updateContainerWidth()
+  if (typeof ResizeObserver === 'undefined' && typeof window !== 'undefined') {
+    window.addEventListener('resize', updateContainerWidth)
+  }
+})
+
+onBeforeUnmount(() => {
+  detachObserver()
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('resize', updateContainerWidth)
+  }
+})
+
+const plotLeft = 58
+const plotRightPad = 18
 const baselineY = 230
 const plotHeight = 188
 
@@ -442,10 +518,17 @@ const rawCount = computed(() => {
   return props.insight.by_month?.length || 0
 })
 
-const svgWidth = computed(() => Math.max(780, rawCount.value * 66 + plotLeft + 24))
-const plotRight = computed(() => svgWidth.value - 20)
-const minChartPixelWidth = computed(() => Math.max(560, rawCount.value * 54))
-const showBarValues = computed(() => rawCount.value <= 12)
+const chartDimensions = computed(() =>
+  computeResponsiveChartDimensions(containerWidth.value, rawCount.value, {
+    minItemWidth: 46,
+    horizontalChrome: plotLeft + plotRightPad,
+    fallbackWidth: 960,
+    minSvgWidth: 320
+  })
+)
+const svgWidth = computed(() => chartDimensions.value.svgWidth)
+const needsHorizontalScroll = computed(() => chartDimensions.value.needsHorizontalScroll)
+const plotRight = computed(() => svgWidth.value - plotRightPad)
 
 const roundedMaxVal = computed(() => {
   let maxVal = 0
@@ -467,7 +550,7 @@ const roundedMaxVal = computed(() => {
   }
 
   if (maxVal <= 0) return 10000
-  const target = maxVal * 1.18
+  const target = maxVal * 1.24
   const magnitude = Math.pow(10, Math.floor(Math.log10(target)))
   return Math.ceil(target / (magnitude / 2)) * (magnitude / 2)
 })
@@ -495,12 +578,14 @@ interface RenderedGroup {
   xPrimary: number
   yPrimary: number
   hPrimary: number
+  primaryLabelY: number
   primaryVal: number
   primaryFill: string
   primaryTextClass: string
   xSecondary: number
   ySecondary: number
   hSecondary: number
+  secondaryLabelY: number
   secondaryVal: number
   secondaryFill: string
   secondaryTextClass: string
@@ -508,8 +593,18 @@ interface RenderedGroup {
   growthLabel: string
   growthPositive: boolean
   growthNegative: boolean
+  isSelected: boolean
   monthRow?: InsightMonthlyComparison
   yearRow?: InsightYearlyComparison
+}
+
+const handleGroupClick = (grp: RenderedGroup, idx: number) => {
+  if (props.insight.group_by === 'month' && grp.monthRow) {
+    const targetMonth = props.selectedMonth === grp.monthRow.month ? 0 : grp.monthRow.month
+    emit('select-month', targetMonth)
+  } else {
+    hoveredIdx.value = hoveredIdx.value === idx ? null : idx
+  }
 }
 
 const chartGroups = computed<RenderedGroup[]>(() => {
@@ -536,6 +631,15 @@ const chartGroups = computed<RenderedGroup[]>(() => {
 
       const xPrimary = isSingle ? centerX - barWidth / 2 : centerX - barWidth - gap / 2
       const xSecondary = centerX + gap / 2
+      const yPrimary = baselineY - hPrimary
+      const ySecondary = baselineY - hSecondary
+      const { incomeLabelY: primaryLabelY, profitLabelY: secondaryLabelY } = resolveBarPairLabelPositions(
+        yPrimary,
+        ySecondary,
+        primaryVal > 0,
+        secondaryVal > 0,
+        barWidth + gap
+      )
 
       const growthPct = props.metricLens === 'profit'
         ? row.yoy_delta?.profit_growth_pct
@@ -550,14 +654,16 @@ const chartGroups = computed<RenderedGroup[]>(() => {
         groupWidth,
         barWidth,
         xPrimary,
-        yPrimary: baselineY - hPrimary,
+        yPrimary,
         hPrimary,
+        primaryLabelY,
         primaryVal,
         primaryFill: props.metricLens === 'profit' ? 'url(#insightEmeraldGrad)' : 'url(#insightIndigoGrad)',
         primaryTextClass: props.metricLens === 'profit' ? 'fill-emerald-600 dark:fill-emerald-400' : 'fill-indigo-600 dark:fill-indigo-400',
         xSecondary,
-        ySecondary: baselineY - hSecondary,
+        ySecondary,
         hSecondary,
+        secondaryLabelY,
         secondaryVal,
         secondaryFill: 'url(#insightEmeraldGrad)',
         secondaryTextClass: 'fill-emerald-600 dark:fill-emerald-400',
@@ -565,6 +671,7 @@ const chartGroups = computed<RenderedGroup[]>(() => {
         growthLabel: growthPct !== undefined && growthPct !== null ? formatInsightGrowth(growthPct) : '',
         growthPositive: (growthPct ?? 0) > 0,
         growthNegative: (growthPct ?? 0) < 0,
+        isSelected: false,
         yearRow: row
       }
     })
@@ -606,25 +713,37 @@ const chartGroups = computed<RenderedGroup[]>(() => {
 
     const hPrimary = primaryVal > 0 ? Math.max((primaryVal / max) * plotHeight, 4) : 0
     const hSecondary = secondaryVal > 0 ? Math.max((secondaryVal / max) * plotHeight, 4) : 0
+    const yPrimary = baselineY - hPrimary
+    const ySecondary = baselineY - hSecondary
     const yBaselineOverlay = baselineY - (Math.max(0, row.compare.income) / max) * plotHeight
+    const { incomeLabelY: primaryLabelY, profitLabelY: secondaryLabelY } = resolveBarPairLabelPositions(
+      yPrimary,
+      ySecondary,
+      primaryVal > 0,
+      secondaryVal > 0,
+      barWidth + gap
+    )
+    const readableMonth = formatInsightMonthShort(row.month || row.month_label)
 
     return {
       key: `month-${row.month}`,
-      label: row.month_label || String(row.month),
-      tooltipTitle: `${row.month_label} (${props.insight.year} vs ${props.insight.compare_year})`,
+      label: readableMonth,
+      tooltipTitle: `${readableMonth} (${props.insight.year} vs ${props.insight.compare_year})`,
       orders: row.current.total_orders,
       centerX,
       groupWidth,
       barWidth,
       xPrimary: centerX - barWidth - gap / 2,
-      yPrimary: baselineY - hPrimary,
+      yPrimary,
       hPrimary,
+      primaryLabelY,
       primaryVal,
       primaryFill,
       primaryTextClass,
       xSecondary: centerX + gap / 2,
-      ySecondary: baselineY - hSecondary,
+      ySecondary,
       hSecondary,
+      secondaryLabelY,
       secondaryVal,
       secondaryFill,
       secondaryTextClass,
@@ -632,6 +751,7 @@ const chartGroups = computed<RenderedGroup[]>(() => {
       growthLabel: growthPct !== null ? formatInsightGrowth(growthPct) : '',
       growthPositive: (growthPct ?? 0) > 0,
       growthNegative: (growthPct ?? 0) < 0,
+      isSelected: props.selectedMonth === row.month,
       monthRow: row
     }
   })

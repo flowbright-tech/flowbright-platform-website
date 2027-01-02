@@ -5,13 +5,139 @@ import type {
   DashboardInsightQuery,
   InsightExecutiveHighlight,
   InsightGroupBy,
-  InsightMetricLens
+  InsightMetricLens,
+  InsightSortBy,
+  TopSalesPeriodRange
 } from '../types'
 import { useAuthEngine } from '../../auth/composables/useAuthEngine'
 import { useApiFetch } from '../../../composables/useApiFetch'
+import { useBranchFilter } from '../../../composables/useBranchFilter'
 import { getClientTimezone } from '../../order/composables/useOrderEngine'
 
 export const MAX_INSIGHT_YEAR_SPAN = 10
+
+export const INSIGHT_MONTH_SHORT_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec'
+] as const
+
+/**
+ * Formats a month index (1..12), numeric string ("01".."12"), or YYYY-MM string
+ * into a readable 3-letter MMM label (Jan-Dec).
+ */
+export const formatInsightMonthShort = (monthOrLabel: number | string | null | undefined): string => {
+  if (monthOrLabel === null || monthOrLabel === undefined) return ''
+
+  if (typeof monthOrLabel === 'number' && Number.isInteger(monthOrLabel)) {
+    if (monthOrLabel >= 1 && monthOrLabel <= 12) {
+      return INSIGHT_MONTH_SHORT_NAMES[monthOrLabel - 1]!
+    }
+    return String(monthOrLabel)
+  }
+
+  const raw = String(monthOrLabel).trim()
+  if (!raw) return ''
+
+  // Direct numeric month ("1".."12" or "01".."12")
+  if (/^\d{1,2}$/.test(raw)) {
+    const num = parseInt(raw, 10)
+    if (num >= 1 && num <= 12) {
+      return INSIGHT_MONTH_SHORT_NAMES[num - 1]!
+    }
+  }
+
+  // YYYY-MM or YYYY-MM-DD
+  const ymMatch = raw.match(/^\d{4}-(\d{2})(?:-\d{2})?/)
+  if (ymMatch && ymMatch[1]) {
+    const num = parseInt(ymMatch[1], 10)
+    if (num >= 1 && num <= 12) {
+      return INSIGHT_MONTH_SHORT_NAMES[num - 1]!
+    }
+  }
+
+  // Already a 3-letter or full English month name
+  const lower = raw.toLowerCase().slice(0, 3)
+  const matched = INSIGHT_MONTH_SHORT_NAMES.find(m => m.toLowerCase() === lower)
+  if (matched) return matched
+
+  return raw
+}
+
+/**
+ * Formats an ISO date string (YYYY-MM-DD or timestamp) as "dd MMM yyyy" (e.g. "01 Jan 2026").
+ */
+export const formatInsightDateMMM = (dateStr: string | null | undefined): string => {
+  if (!dateStr) return ''
+  const clean = String(dateStr).trim().split('T')[0] || ''
+  const parts = clean.split('-')
+  if (parts.length === 3) {
+    const year = parseInt(parts[0] || '', 10)
+    const month = parseInt(parts[1] || '', 10)
+    const day = parseInt(parts[2] || '', 10)
+    if (
+      Number.isInteger(year) &&
+      Number.isInteger(month) &&
+      month >= 1 &&
+      month <= 12 &&
+      Number.isInteger(day) &&
+      day >= 1 &&
+      day <= 31
+    ) {
+      const dd = String(day).padStart(2, '0')
+      const mmm = INSIGHT_MONTH_SHORT_NAMES[month - 1]!
+      return `${dd} ${mmm} ${year}`
+    }
+  }
+  const d = new Date(dateStr)
+  if (!isNaN(d.getTime())) {
+    const dd = String(d.getDate()).padStart(2, '0')
+    const mmm = INSIGHT_MONTH_SHORT_NAMES[d.getMonth()]!
+    return `${dd} ${mmm} ${d.getFullYear()}`
+  }
+  return String(dateStr)
+}
+
+/**
+ * Formats period labels like "2026-01" into "Jan 2026", "01" into "Jan", or "2026" into "2026".
+ */
+export const formatInsightPeriodTag = (label: string | null | undefined): string => {
+  if (!label) return ''
+  const raw = String(label).trim()
+  const ymMatch = raw.match(/^(\d{4})-(\d{2})$/)
+  if (ymMatch && ymMatch[1] && ymMatch[2]) {
+    const mIdx = parseInt(ymMatch[2], 10)
+    if (mIdx >= 1 && mIdx <= 12) {
+      return `${INSIGHT_MONTH_SHORT_NAMES[mIdx - 1]} ${ymMatch[1]}`
+    }
+  }
+  if (/^\d{1,2}$/.test(raw)) {
+    return formatInsightMonthShort(raw)
+  }
+  return raw
+}
+
+/**
+ * Formats a TopSalesPeriodRange into a human-readable MMM date span (e.g. "01 Jan 2026 – 31 Jan 2026").
+ */
+export const formatInsightDateRange = (range: TopSalesPeriodRange | null | undefined): string => {
+  if (!range) return ''
+  const start = formatInsightDateMMM(range.start_date)
+  const end = formatInsightDateMMM(range.end_date)
+  if (start && end) {
+    return `${start} – ${end}`
+  }
+  return formatInsightPeriodTag(range.label)
+}
 
 export const buildInsightQueryParams = (query: DashboardInsightQuery): URLSearchParams => {
   const params = new URLSearchParams()
@@ -49,6 +175,31 @@ export const buildInsightQueryParams = (query: DashboardInsightQuery): URLSearch
     if (endYear && endYear >= 1970 && endYear <= 2100) {
       params.set('end_year', String(endYear))
     }
+  }
+
+  if (query.month && Number.isInteger(query.month) && query.month >= 1 && query.month <= 12) {
+    params.set('month', String(query.month))
+  }
+  if (
+    query.compare_month &&
+    Number.isInteger(query.compare_month) &&
+    query.compare_month >= 1 &&
+    query.compare_month <= 12
+  ) {
+    params.set('compare_month', String(query.compare_month))
+  }
+
+  if (query.limit && Number.isInteger(query.limit) && query.limit >= 1 && query.limit <= 100) {
+    params.set('limit', String(query.limit))
+  }
+
+  if (query.sort_by) {
+    params.set('sort_by', query.sort_by)
+  }
+
+  const branchId = (query.branch_id || '').trim()
+  if (branchId) {
+    params.set('branch_id', branchId)
   }
 
   const tz = (query.timezone || '').trim() || getClientTimezone()
@@ -142,9 +293,9 @@ export const computeExecutiveHighlight = (
       }
     }
     return {
-      bestIncomeLabel: bestIncome.month_label || String(bestIncome.month),
+      bestIncomeLabel: formatInsightMonthShort(bestIncome.month || bestIncome.month_label),
       bestIncomeValue: bestIncome.current?.income ?? 0,
-      bestProfitLabel: bestProfit.month_label || String(bestProfit.month),
+      bestProfitLabel: formatInsightMonthShort(bestProfit.month || bestProfit.month_label),
       bestProfitValue: bestProfit.current?.profit ?? 0,
       marginShiftPts
     }
@@ -170,6 +321,7 @@ export const getAvailableYears = (currentYear: number = new Date().getFullYear()
 export const useInsightDashboardEngine = () => {
   const { session } = useAuthEngine()
   const { apiFetch } = useApiFetch()
+  const { effectiveBranchId } = useBranchFilter()
 
   const nowYear = new Date().getFullYear()
 
@@ -183,6 +335,10 @@ export const useInsightDashboardEngine = () => {
   const compareYear = ref<number>(nowYear - 1)
   const startYear = ref<number>(nowYear - 2)
   const endYear = ref<number>(nowYear)
+  const selectedMonth = ref<number>(0) // 0 = All Months (Full Year), 1..12 = Jan..Dec
+  const compareMonth = ref<number>(0)
+  const topSalesLimit = ref<number>(10)
+  const topSalesSortBy = ref<InsightSortBy>('income')
   const metricLens = ref<InsightMetricLens>('both')
   const hideEmptyMonths = ref<boolean>(false)
 
@@ -208,12 +364,27 @@ export const useInsightDashboardEngine = () => {
 
     try {
       const activeGroupBy = overrides?.group_by ?? groupBy.value
+      const activeMonth = overrides?.month !== undefined ? overrides.month : selectedMonth.value
+      const activeCompareMonth =
+        overrides?.compare_month !== undefined
+          ? overrides.compare_month
+          : activeMonth > 0
+            ? (compareMonth.value || activeMonth)
+            : 0
+      const activeBranchId =
+        overrides?.branch_id !== undefined ? overrides.branch_id : effectiveBranchId.value
+
       const params = buildInsightQueryParams({
         group_by: activeGroupBy,
         year: overrides?.year ?? selectedYear.value,
         compare_year: overrides?.compare_year ?? compareYear.value,
         start_year: overrides?.start_year ?? startYear.value,
         end_year: overrides?.end_year ?? endYear.value,
+        month: activeMonth > 0 ? activeMonth : undefined,
+        compare_month: activeCompareMonth > 0 ? activeCompareMonth : undefined,
+        limit: overrides?.limit ?? topSalesLimit.value,
+        sort_by: overrides?.sort_by ?? topSalesSortBy.value,
+        branch_id: activeBranchId || undefined,
         timezone: overrides?.timezone ?? clientTimezone.value
       })
 
@@ -282,6 +453,10 @@ export const useInsightDashboardEngine = () => {
     compareYear,
     startYear,
     endYear,
+    selectedMonth,
+    compareMonth,
+    topSalesLimit,
+    topSalesSortBy,
     metricLens,
     hideEmptyMonths,
     clientTimezone,
