@@ -200,7 +200,7 @@ const route = useRoute()
 const router = useRouter()
 const localePath = useLocalePath()
 const { t } = useI18n()
-const { updatePassword, clearSession } = useAuthEngine()
+const { confirmResetPassword, clearSession } = useAuthEngine()
 const { showError, showSuccess } = useAppToast()
 
 const loading = ref(false)
@@ -286,7 +286,7 @@ const handleSubmit = async () => {
   loading.value = true
 
   try {
-    await updatePassword(form.new_password, recoveryToken.value)
+    await confirmResetPassword(recoveryToken.value, form.new_password)
     isSuccess.value = true
     showSuccess('update', t('auth.password'))
 

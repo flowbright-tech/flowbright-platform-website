@@ -14,6 +14,26 @@ export interface UserSession {
   tenantId: string
   token: string
   refreshToken?: string
+  expiresIn?: number
+  tokenType?: string
+}
+
+export interface Branch {
+  id: string
+  company_id: string
+  code?: string | null
+  name_th: string
+  name_en?: string | null
+  phone?: string | null
+  email?: string | null
+  address_th?: string | null
+  address_en?: string | null
+  is_main: boolean
+  is_active: boolean
+  created_by?: string | null
+  updated_by?: string | null
+  created_at?: string
+  updated_at?: string
 }
 
 export interface CompanyProfile {
@@ -30,6 +50,9 @@ export interface CompanyProfile {
   image_url: string
   company_type?: 'lab' | 'standard' | 'store' | 'logistic' | 'logistics' | 'pos' | 'linebot' | 'line_bot' | 'line-bot' | string
   bom_flg?: boolean
+  linebot_support_flg?: boolean
+  stock_flg?: boolean | null
+  tenant_id?: string | null
   credit_card_percent_charge?: number
   credit_card_charge_percent?: number
   website?: string
@@ -40,6 +63,7 @@ export interface CompanyProfile {
 export interface UserProfile {
   id: string
   company_id: string
+  branch_id?: string | null
   first_name_th: string
   last_name_th: string
   first_name_en: string
@@ -51,10 +75,12 @@ export interface UserProfile {
   prefix_th: string
   prefix_en: string
   gender: string
+  image_url?: string | null
   email: string
   created_at: string
   updated_at: string
   company: CompanyProfile
+  branch?: Branch | null
 }
 
 export const MOCK_TENANTS: Tenant[] = [

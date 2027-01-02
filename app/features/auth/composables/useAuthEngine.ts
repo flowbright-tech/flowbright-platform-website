@@ -89,13 +89,45 @@ export const useAuthEngine = () => {
     return false
   })
 
-  const isAdmin = computed(() => {
+  const normalizedRole = computed(() => {
     initializeFromStorage()
-    const r = (userProfileState.value?.role || session.value?.role || '').toLowerCase()
-    // Treat roles with 'admin' or 'manager' as Admin; 'user' as non-admin
-    if (r === 'user') return false
-    return r.includes('admin') || r.includes('manager') || r === 'system administrator' || r === ''
+    return (userProfileState.value?.role || session.value?.role || '').trim().toLowerCase()
   })
+
+  const isBranchAdmin = computed(() => {
+    return normalizedRole.value === 'branchadmin'
+  })
+
+  const isCompanyAdmin = computed(() => {
+    const r = normalizedRole.value
+    if (r === 'user' || r === 'branchadmin') return false
+    return (
+      r === 'admin' ||
+      r === 'owner' ||
+      r === 'superadmin' ||
+      r === 'flowbright-admin' ||
+      r.includes('admin') ||
+      r.includes('manager') ||
+      r === ''
+    )
+  })
+
+  const isAdmin = computed(() => {
+    return isCompanyAdmin.value || isBranchAdmin.value
+  })
+
+  const assignedBranch = computed(() => {
+    initializeFromStorage()
+    return userProfileState.value?.branch || null
+  })
+
+  const assignedBranchId = computed(() => {
+    initializeFromStorage()
+    const id = userProfileState.value?.branch_id || userProfileState.value?.branch?.id || ''
+    return id.trim() || null
+  })
+
+  const canFilterBranches = computed(() => isCompanyAdmin.value)
 
   const isBomEnabled = computed(() => {
     initializeFromStorage()
@@ -260,16 +292,24 @@ export const useAuthEngine = () => {
     return true
   }
 
-  const loginWithProfile = (token: string, userProfile: UserProfile, companyProfile: CompanyProfile, refreshToken?: string) => {
+  const loginWithProfile = (
+    token: string,
+    userProfile: UserProfile,
+    companyProfile: CompanyProfile,
+    refreshToken?: string,
+    expiresIn?: number
+  ) => {
     clearSession()
     session.value = {
       id: userProfile.id,
       email: userProfile.email,
-      name: `${userProfile.first_name_en} ${userProfile.last_name_en}`,
+      name: `${userProfile.first_name_en || userProfile.first_name_th || ''} ${userProfile.last_name_en || userProfile.last_name_th || ''}`.trim() || userProfile.email,
       role: userProfile.role,
       tenantId: companyProfile.id,
       token,
-      refreshToken
+      refreshToken,
+      expiresIn,
+      tokenType: 'bearer'
     }
     userProfileState.value = userProfile
     companyProfileState.value = companyProfile
@@ -278,6 +318,51 @@ export const useAuthEngine = () => {
       window.localStorage.setItem('srp_company_profile', JSON.stringify(companyProfile))
     }
     return true
+  }
+
+  const fetchProfile = async (): Promise<UserProfile | null> => {
+    const token = session.value?.token
+    if (!token) return null
+
+    const config = useRuntimeConfig()
+    const apiDomain = config?.public?.apiDomain || 'https://flowbright-platform-api.onrender.com'
+
+    try {
+      const res = await fetch(`${apiDomain}/api/v1/auth/profile`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      })
+
+      if (!res.ok) return null
+      const json = await res.json().catch(() => null)
+      const profile = json?.data?.user as UserProfile | undefined
+      if (!profile) return null
+
+      userProfileState.value = profile
+      if (profile.company) {
+        companyProfileState.value = profile.company
+      }
+      if (session.value) {
+        session.value = {
+          ...session.value,
+          role: profile.role || session.value.role,
+          tenantId: profile.company?.id || profile.company_id || session.value.tenantId
+        }
+      }
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem('srp_user_profile', JSON.stringify(profile))
+        if (profile.company) {
+          window.localStorage.setItem('srp_company_profile', JSON.stringify(profile.company))
+        }
+      }
+      return profile
+    } catch (e) {
+      console.error('Failed to fetch authenticated profile:', e)
+      return null
+    }
   }
 
   const logout = async () => {
@@ -322,14 +407,31 @@ export const useAuthEngine = () => {
       }
 
       const json = await res.json()
-      const newToken = json.data?.token || json.token
+      const newToken = json.data?.token || json.data?.access_token || json.token
       const newRefreshToken = json.data?.refresh_token || json.refreshToken || rfToken
+      const expiresIn = json.data?.expires_in
+      const refreshedUser = json.data?.user as UserProfile | undefined
+
+      if (refreshedUser) {
+        userProfileState.value = refreshedUser
+        if (refreshedUser.company) {
+          companyProfileState.value = refreshedUser.company
+        }
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem('srp_user_profile', JSON.stringify(refreshedUser))
+          if (refreshedUser.company) {
+            window.localStorage.setItem('srp_company_profile', JSON.stringify(refreshedUser.company))
+          }
+        }
+      }
 
       if (newToken && session.value) {
         session.value = {
           ...session.value,
           token: newToken,
-          refreshToken: newRefreshToken
+          refreshToken: newRefreshToken,
+          expiresIn: typeof expiresIn === 'number' ? expiresIn : session.value.expiresIn,
+          role: refreshedUser?.role || session.value.role
         }
         return newToken
       }
@@ -342,7 +444,7 @@ export const useAuthEngine = () => {
   const requestPasswordReset = async (email: string, redirectTo: string) => {
     const config = useRuntimeConfig()
     const apiDomain = config?.public?.apiDomain || 'https://flowbright-platform-api.onrender.com'
-    const res = await fetch(`${apiDomain}/api/v1/auth/reset-password`, {
+    const res = await fetch(`${apiDomain}/api/v1/auth/forgot-password`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -356,6 +458,31 @@ export const useAuthEngine = () => {
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
       throw new Error(data.error?.message || data.message || `Password reset request failed: ${res.status}`)
+    }
+    return data
+  }
+
+  const confirmResetPassword = async (token: string, newPassword: string) => {
+    const trimmedToken = (token || '').trim()
+    if (!trimmedToken) {
+      throw new Error('Reset token is required')
+    }
+    const config = useRuntimeConfig()
+    const apiDomain = config?.public?.apiDomain || 'https://flowbright-platform-api.onrender.com'
+    const res = await fetch(`${apiDomain}/api/v1/auth/reset-password/confirm`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        token: trimmedToken,
+        new_password: newPassword
+      })
+    })
+
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(data.error?.message || data.message || `Failed to reset password: ${res.status}`)
     }
     return data
   }
@@ -393,14 +520,19 @@ export const useAuthEngine = () => {
     isAuthenticated,
     clearSession,
     logout,
+    fetchProfile,
     refreshSessionToken,
     requestPasswordReset,
+    confirmResetPassword,
     updatePassword,
     switchTenant,
     login,
     loginWithProfile,
     user,
     company,
+    assignedBranch,
+    assignedBranchId,
+    canFilterBranches,
     isLab,
     isStore,
     isLogistic,
@@ -409,6 +541,8 @@ export const useAuthEngine = () => {
     isSimplifiedCompany,
     isLogisticOrPos: isSimplifiedCompany,
     isAdmin,
+    isCompanyAdmin,
+    isBranchAdmin,
     isBomEnabled,
     setBomFlg,
     setCompanyType,
