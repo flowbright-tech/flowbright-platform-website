@@ -34,28 +34,8 @@
           </div>
         </div>
 
-        <!-- 2. Dynamic Year, Month & Branch Selectors -->
+        <!-- 2. Dynamic Year & Month Selectors -->
         <div class="flex flex-wrap items-end gap-3 flex-1">
-          <!-- Branch Filter (Company Admin Only) -->
-          <div
-            v-if="showBranchFilter && branchOptions.length > 0"
-            class="space-y-1.5 min-w-[180px] flex-1 sm:flex-none"
-          >
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {{ $t('dashboard.branch_filter_label') }}
-            </label>
-            <USelectMenu
-              :model-value="selectedBranchId"
-              :items="branchOptions"
-              value-key="value"
-              label-key="label"
-              icon="i-heroicons-building-storefront"
-              size="md"
-              class="w-full sm:w-52"
-              @update:model-value="onSelectBranch"
-            />
-          </div>
-
           <!-- Month Mode: Target Year vs Compare Year + Optional Month Focus (Jan-Dec) -->
           <template v-if="groupBy === 'month'">
             <div class="space-y-1.5 min-w-[105px] flex-1 sm:flex-none">
@@ -238,15 +218,9 @@ const props = withDefaults(defineProps<{
   availableYears: number[]
   metricLens: InsightMetricLens
   isLoading: boolean
-  showBranchFilter?: boolean
-  selectedBranchId?: string
-  branchOptions?: Array<{ value: string; label: string }>
 }>(), {
   selectedMonth: 0,
-  compareMonth: 0,
-  showBranchFilter: false,
-  selectedBranchId: '',
-  branchOptions: () => []
+  compareMonth: 0
 })
 
 const emit = defineEmits<{
@@ -257,7 +231,6 @@ const emit = defineEmits<{
   (e: 'update:endYear', year: number): void
   (e: 'update:selectedMonth', month: number): void
   (e: 'update:compareMonth', month: number): void
-  (e: 'update:selectedBranchId', branchId: string): void
   (e: 'update:metricLens', lens: InsightMetricLens): void
   (e: 'apply-range', span: number): void
   (e: 'refresh'): void
@@ -323,10 +296,5 @@ const onSelectMonth = (val: any) => {
 const onSelectCompareMonth = (val: any) => {
   const num = extractNum(val)
   if (Number.isFinite(num)) emit('update:compareMonth', num)
-}
-
-const onSelectBranch = (val: any) => {
-  const next = typeof val === 'object' && val !== null && 'value' in val ? String(val.value) : String(val ?? '')
-  emit('update:selectedBranchId', next)
 }
 </script>

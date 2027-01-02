@@ -166,12 +166,7 @@
     "no_payment_channel_data": "No payment channel transactions recorded for this period",
     "payment_promptpay": "PromptPay / QR",
     "payment_unknown": "Other / Unspecified",
-    "avg_order_value_short": "AOV:",
-    "branch_filter_label": "Branch Scope",
-    "all_branches_summary": "All Branches (Summary)",
-    "all_branches_summary_count": "All Branches ({count})",
-    "main_branch_tag": "Main",
-    "assigned_branch_scope": "Assigned Branch"
+    "avg_order_value_short": "AOV:"
   },
   "customers": {
     "title": "Customer Master CRUD",

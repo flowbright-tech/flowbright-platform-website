@@ -166,12 +166,7 @@
     "no_payment_channel_data": "ยังไม่มีข้อมูลรายได้ตามช่องทางชำระเงินในช่วงเวลานี้",
     "payment_promptpay": "พร้อมเพย์ / QR",
     "payment_unknown": "อื่นๆ / ไม่ระบุ",
-    "avg_order_value_short": "เฉลี่ย/บิล:",
-    "branch_filter_label": "เลือกสาขา",
-    "all_branches_summary": "ทุกสาขา (ภาพรวมทั้งหมด)",
-    "all_branches_summary_count": "ทุกสาขา ({count} สาขา)",
-    "main_branch_tag": "สาขาหลัก",
-    "assigned_branch_scope": "สาขาที่รับผิดชอบ"
+    "avg_order_value_short": "เฉลี่ย/บิล:"
   },
   "customers": {
     "title": "จัดการข้อมูลลูกค้า (Customer Master)",

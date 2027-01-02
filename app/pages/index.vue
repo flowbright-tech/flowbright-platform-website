@@ -41,13 +41,6 @@
                 <UIcon name="i-heroicons-shield-check" class="w-3.5 h-3.5 text-indigo-500" />
                 {{ user?.role || session?.role || 'Admin' }}
               </span>
-              <template v-if="isAdmin">
-                <span class="hidden sm:inline text-slate-300 dark:text-slate-700">·</span>
-                <span class="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300">
-                  <UIcon name="i-heroicons-building-storefront" class="w-3.5 h-3.5 text-violet-500" />
-                  {{ activeBranchScopeLabel }}
-                </span>
-              </template>
               <template v-if="formattedUpdatedAt && isAdmin">
                 <span class="hidden sm:inline text-slate-300 dark:text-slate-700">·</span>
                 <span class="inline-flex items-center gap-1 tabular-nums">
@@ -59,22 +52,8 @@
           </div>
         </div>
 
-        <!-- Right: Branch Filter (Admin) + Period Segmented Switcher & Refresh -->
+        <!-- Right: Period Segmented Switcher & Refresh -->
         <div v-if="isAdmin" class="flex flex-wrap items-center gap-2.5 shrink-0">
-          <!-- Company Admin Branch Filter Dropdown -->
-          <USelectMenu
-            v-if="canFilterBranches && branches.length > 0"
-            :model-value="selectedBranchId"
-            :items="branchFilterOptions"
-            value-key="value"
-            label-key="label"
-            icon="i-heroicons-building-storefront"
-            size="sm"
-            class="w-full sm:w-56"
-            :aria-label="$t('dashboard.branch_filter_label')"
-            @update:model-value="handleBranchChange"
-          />
-
           <div
             class="inline-flex items-center p-1 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80"
             role="tablist"
@@ -103,7 +82,7 @@
             :loading="isLoading"
             icon="i-heroicons-arrow-path"
             class="h-9 px-3.5 rounded-xl font-bold text-xs"
-            @click="fetchDashboard()"
+            @click="fetchDashboard"
           >
             <span class="hidden sm:inline">{{ $t('dashboard.refresh') }}</span>
           </UButton>
@@ -282,7 +261,6 @@ import { useI18n } from 'vue-i18n'
 import { useLocalePath } from '#imports'
 import { useAuthEngine } from '../features/auth/composables/useAuthEngine'
 import { useDashboardEngine } from '../features/dashboard/composables/useDashboardEngine'
-import { useBranchFilter, formatBranchLabel } from '../composables/useBranchFilter'
 import type { DashboardPeriod } from '../features/dashboard/types'
 import { useAppToast } from '../composables/useAppToast'
 import MetricCard from '../features/dashboard/components/MetricCard.vue'
@@ -296,15 +274,6 @@ const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const { user, session, company, activeTenant, isAdmin } = useAuthEngine()
 const {
-  branches,
-  selectedBranchId,
-  selectedBranch,
-  canFilterBranches,
-  isBranchAdmin,
-  fetchBranches,
-  setSelectedBranchId
-} = useBranchFilter()
-const {
   dashboardData,
   isLoading,
   errorMsg,
@@ -316,38 +285,6 @@ const {
   fetchDashboard
 } = useDashboardEngine()
 const { showError } = useAppToast()
-
-const branchFilterOptions = computed(() => {
-  const allLabel = branches.value.length > 0
-    ? t('dashboard.all_branches_summary_count', { count: branches.value.length })
-    : t('dashboard.all_branches_summary')
-
-  return [
-    { value: '', label: allLabel },
-    ...branches.value.map(branch => ({
-      value: branch.id,
-      label: formatBranchLabel(branch, locale.value) + (branch.is_main ? ` (${t('dashboard.main_branch_tag')})` : '')
-    }))
-  ]
-})
-
-const activeBranchScopeLabel = computed(() => {
-  if (selectedBranch.value) {
-    return formatBranchLabel(selectedBranch.value, locale.value)
-  }
-  if (isBranchAdmin.value) {
-    return t('dashboard.assigned_branch_scope')
-  }
-  return branches.value.length > 0
-    ? t('dashboard.all_branches_summary_count', { count: branches.value.length })
-    : t('dashboard.all_branches_summary')
-})
-
-const handleBranchChange = (val: any) => {
-  const nextId = typeof val === 'object' && val !== null && 'value' in val ? String(val.value) : String(val ?? '')
-  setSelectedBranchId(nextId)
-  fetchDashboard(nextId)
-}
 
 const periodOptions = computed<Array<{ value: DashboardPeriod; label: string }>>(() => [
   { value: 'daily', label: t('dashboard.period_today') },
@@ -369,11 +306,10 @@ const formattedUpdatedAt = computed(() => {
   }
 })
 
-// Explicitly call /api/v1/dashboard and /api/v1/branches only when user is Admin
+// Explicitly call /api/v1/dashboard only when user is Admin
 if (import.meta.client) {
   onMounted(() => {
     if (isAdmin.value) {
-      fetchBranches()
       fetchDashboard()
     }
   })

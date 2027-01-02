@@ -34,10 +34,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-200/80 dark:border-violet-500/25">
-            <UIcon name="i-heroicons-building-storefront" class="w-4 h-4 text-violet-500" />
-            <span>{{ activeBranchScopeLabel }}</span>
-          </span>
           <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80">
             <UIcon name="i-heroicons-globe-asia-australia" class="w-4 h-4 text-indigo-500" />
             <span>{{ insightData?.timezone || clientTimezone }}</span>
@@ -64,9 +60,6 @@
         :available-years="availableYears"
         :metric-lens="metricLens"
         :is-loading="isLoading"
-        :show-branch-filter="canFilterBranches && branches.length > 0"
-        :selected-branch-id="selectedBranchId"
-        :branch-options="branchFilterOptions"
         @change-group-by="setGroupBy"
         @update:selected-year="handleSelectedYearChange"
         @update:compare-year="handleCompareYearChange"
@@ -74,7 +67,6 @@
         @update:end-year="handleEndYearChange"
         @update:selected-month="handleSelectedMonthChange"
         @update:compare-month="handleCompareMonthChange"
-        @update:selected-branch-id="handleBranchChange"
         @update:metric-lens="(val) => (metricLens = val)"
         @apply-range="applyYearRangePreset"
         @refresh="fetchInsight()"
@@ -174,7 +166,6 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLocalePath } from '#imports'
 import { useAuthEngine } from '../../features/auth/composables/useAuthEngine'
-import { useBranchFilter, formatBranchLabel } from '../../composables/useBranchFilter'
 import {
   formatInsightDateMMM,
   useInsightDashboardEngine
@@ -186,18 +177,9 @@ import InsightComparisonChart from '../../features/insight-dashboard/components/
 import InsightTopSalesSection from '../../features/insight-dashboard/components/InsightTopSalesSection.vue'
 import InsightComparisonTable from '../../features/insight-dashboard/components/InsightComparisonTable.vue'
 
-const { t, locale } = useI18n()
+const { locale } = useI18n()
 const localePath = useLocalePath()
 const { isAdmin } = useAuthEngine()
-const {
-  branches,
-  selectedBranchId,
-  selectedBranch,
-  canFilterBranches,
-  isBranchAdmin,
-  fetchBranches,
-  setSelectedBranchId
-} = useBranchFilter()
 
 const {
   insightData,
@@ -222,32 +204,6 @@ const {
   setGroupBy,
   applyYearRangePreset
 } = useInsightDashboardEngine()
-
-const branchFilterOptions = computed(() => {
-  const allLabel = branches.value.length > 0
-    ? t('dashboard.all_branches_summary_count', { count: branches.value.length })
-    : t('dashboard.all_branches_summary')
-
-  return [
-    { value: '', label: allLabel },
-    ...branches.value.map(branch => ({
-      value: branch.id,
-      label: formatBranchLabel(branch, locale.value) + (branch.is_main ? ` (${t('dashboard.main_branch_tag')})` : '')
-    }))
-  ]
-})
-
-const activeBranchScopeLabel = computed(() => {
-  if (selectedBranch.value) {
-    return formatBranchLabel(selectedBranch.value, locale.value)
-  }
-  if (isBranchAdmin.value) {
-    return t('dashboard.assigned_branch_scope')
-  }
-  return branches.value.length > 0
-    ? t('dashboard.all_branches_summary_count', { count: branches.value.length })
-    : t('dashboard.all_branches_summary')
-})
 
 const formattedUpdatedAt = computed(() => {
   if (!lastUpdatedAt.value) return ''
@@ -322,14 +278,8 @@ const handleLimitChange = (limit: number) => {
   fetchInsight({ limit })
 }
 
-const handleBranchChange = (branchId: string) => {
-  setSelectedBranchId(branchId)
-  fetchInsight({ branch_id: branchId })
-}
-
 onMounted(() => {
   if (isAdmin.value) {
-    fetchBranches()
     fetchInsight()
   }
 })

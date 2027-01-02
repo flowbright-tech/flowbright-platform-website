@@ -11,7 +11,6 @@ import type {
 } from '../types'
 import { useAuthEngine } from '../../auth/composables/useAuthEngine'
 import { useApiFetch } from '../../../composables/useApiFetch'
-import { useBranchFilter } from '../../../composables/useBranchFilter'
 import { getClientTimezone } from '../../order/composables/useOrderEngine'
 
 export const MAX_INSIGHT_YEAR_SPAN = 10
@@ -197,11 +196,6 @@ export const buildInsightQueryParams = (query: DashboardInsightQuery): URLSearch
     params.set('sort_by', query.sort_by)
   }
 
-  const branchId = (query.branch_id || '').trim()
-  if (branchId) {
-    params.set('branch_id', branchId)
-  }
-
   const tz = (query.timezone || '').trim() || getClientTimezone()
   if (tz) {
     params.set('timezone', tz)
@@ -321,7 +315,6 @@ export const getAvailableYears = (currentYear: number = new Date().getFullYear()
 export const useInsightDashboardEngine = () => {
   const { session } = useAuthEngine()
   const { apiFetch } = useApiFetch()
-  const { effectiveBranchId } = useBranchFilter()
 
   const nowYear = new Date().getFullYear()
 
@@ -371,8 +364,6 @@ export const useInsightDashboardEngine = () => {
           : activeMonth > 0
             ? (compareMonth.value || activeMonth)
             : 0
-      const activeBranchId =
-        overrides?.branch_id !== undefined ? overrides.branch_id : effectiveBranchId.value
 
       const params = buildInsightQueryParams({
         group_by: activeGroupBy,
@@ -384,7 +375,6 @@ export const useInsightDashboardEngine = () => {
         compare_month: activeCompareMonth > 0 ? activeCompareMonth : undefined,
         limit: overrides?.limit ?? topSalesLimit.value,
         sort_by: overrides?.sort_by ?? topSalesSortBy.value,
-        branch_id: activeBranchId || undefined,
         timezone: overrides?.timezone ?? clientTimezone.value
       })
 

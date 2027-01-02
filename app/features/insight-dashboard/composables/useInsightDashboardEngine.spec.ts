@@ -110,7 +110,7 @@ describe('Insight Dashboard Engine', () => {
   })
 
   describe('buildInsightQueryParams', () => {
-    it('builds month comparison query params with month, sort_by, limit, branch_id, and timezone', () => {
+    it('builds month comparison query params with month, sort_by, limit, and timezone', () => {
       const params = buildInsightQueryParams({
         group_by: 'month',
         year: 2026,
@@ -119,7 +119,6 @@ describe('Insight Dashboard Engine', () => {
         compare_month: 2,
         limit: 20,
         sort_by: 'profit',
-        branch_id: 'branch-01',
         timezone: 'Asia/Bangkok'
       })
       expect(params.get('group_by')).toBe('month')
@@ -129,7 +128,6 @@ describe('Insight Dashboard Engine', () => {
       expect(params.get('compare_month')).toBe('2')
       expect(params.get('limit')).toBe('20')
       expect(params.get('sort_by')).toBe('profit')
-      expect(params.get('branch_id')).toBe('branch-01')
       expect(params.get('timezone')).toBe('Asia/Bangkok')
       expect(params.has('start_year')).toBe(false)
     })

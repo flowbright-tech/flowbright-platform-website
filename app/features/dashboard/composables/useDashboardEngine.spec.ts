@@ -14,7 +14,6 @@ import {
   resolveDualLineLabelPositions
 } from './useDashboardEngine'
 import type { DashboardData } from '../types'
-import { useAuthEngine } from '../../auth/composables/useAuthEngine'
 
 vi.mock('#imports', async (importOriginal) => {
   const actual = await importOriginal() as any
@@ -288,48 +287,5 @@ describe('Dashboard Analytics Engine', () => {
     ])
     expect(single).toHaveLength(1)
     expect(single[0]?.isFullCircle).toBe(true)
-  })
-
-  it('should pass branch_id when filtering by branch and omit it for all-branches summary', async () => {
-    const { login } = useAuthEngine()
-    login('admin@flowbright.co', 'jwt-admin-token', 'tenant-bkk-01')
-
-    mockFetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        success: true,
-        statusCode: 200,
-        data: {
-          financial: {
-            daily: { net_revenue: 100, total_cost: 20, total_profit: 80, total_orders: 1 },
-            monthly: { net_revenue: 1000, total_cost: 200, total_profit: 800, total_orders: 10 },
-            yearly: { net_revenue: 10000, total_cost: 2000, total_profit: 8000, total_orders: 100 },
-            by_date: [],
-            by_month: []
-          },
-          customers: { total: 5, daily: 1, monthly: 3, yearly: 5, by_date: [], by_month: [] },
-          orders: { pending_orders: 1, daily_orders: 1, total_orders: 10 },
-          forecast_trend: [],
-          top_sales_packages: [],
-          low_stock_items: [],
-          income_by_payment_method: { daily: [], monthly: [], yearly: [] }
-        }
-      })
-    })
-
-    const { fetchDashboard } = useDashboardEngine()
-
-    await fetchDashboard('')
-    expect(mockFetch).toHaveBeenLastCalledWith(
-      'https://flowbright-platform-api.onrender.com/api/v1/dashboard',
-      expect.any(Object)
-    )
-
-    await fetchDashboard('branch-uuid-01')
-    expect(mockFetch).toHaveBeenLastCalledWith(
-      'https://flowbright-platform-api.onrender.com/api/v1/dashboard?branch_id=branch-uuid-01',
-      expect.any(Object)
-    )
   })
 })

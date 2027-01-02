@@ -18,24 +18,6 @@ export interface UserSession {
   tokenType?: string
 }
 
-export interface Branch {
-  id: string
-  company_id: string
-  code?: string | null
-  name_th: string
-  name_en?: string | null
-  phone?: string | null
-  email?: string | null
-  address_th?: string | null
-  address_en?: string | null
-  is_main: boolean
-  is_active: boolean
-  created_by?: string | null
-  updated_by?: string | null
-  created_at?: string
-  updated_at?: string
-}
-
 export interface CompanyProfile {
   id: string
   name_th: string
@@ -63,7 +45,6 @@ export interface CompanyProfile {
 export interface UserProfile {
   id: string
   company_id: string
-  branch_id?: string | null
   first_name_th: string
   last_name_th: string
   first_name_en: string
@@ -80,7 +61,6 @@ export interface UserProfile {
   created_at: string
   updated_at: string
   company: CompanyProfile
-  branch?: Branch | null
 }
 
 export const MOCK_TENANTS: Tenant[] = [

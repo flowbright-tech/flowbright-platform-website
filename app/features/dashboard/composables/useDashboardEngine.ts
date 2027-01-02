@@ -10,7 +10,6 @@ import type {
 } from '../types'
 import { useAuthEngine } from '../../auth/composables/useAuthEngine'
 import { useApiFetch } from '../../../composables/useApiFetch'
-import { useBranchFilter } from '../../../composables/useBranchFilter'
 
 /**
  * Safely computes profit margin percentage rounded to 1 decimal place
@@ -426,7 +425,6 @@ export const formatDailyChartMonthTitle = (
 export const useDashboardEngine = () => {
   const { session } = useAuthEngine()
   const { apiFetch } = useApiFetch()
-  const { effectiveBranchId } = useBranchFilter()
 
   const dashboardData = useState<DashboardData | null>('srp_dashboard_data', () => null)
   const isLoading = useState<boolean>('srp_dashboard_loading', () => false)
@@ -434,7 +432,7 @@ export const useDashboardEngine = () => {
   const lastUpdatedAt = useState<string | null>('srp_dashboard_updated_at', () => null)
   const selectedPeriod = ref<DashboardPeriod>('monthly')
 
-  const fetchDashboard = async (branchIdOverride?: string) => {
+  const fetchDashboard = async () => {
     const token = session.value?.token
     if (!token) {
       dashboardData.value = null
@@ -445,13 +443,7 @@ export const useDashboardEngine = () => {
     errorMsg.value = null
 
     try {
-      const targetBranchId =
-        branchIdOverride !== undefined ? branchIdOverride.trim() : effectiveBranchId.value
-      const url = targetBranchId
-        ? `/api/v1/dashboard?branch_id=${encodeURIComponent(targetBranchId)}`
-        : '/api/v1/dashboard'
-
-      const res = await apiFetch(url)
+      const res = await apiFetch('/api/v1/dashboard')
       if (!res.ok) {
         throw new Error(`Failed to fetch dashboard metrics: ${res.status} ${res.statusText}`)
       }

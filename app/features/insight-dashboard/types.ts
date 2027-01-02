@@ -147,7 +147,6 @@ export interface DashboardInsightQuery {
   limit?: number
   sort_by?: InsightSortBy
   timezone?: string
-  branch_id?: string
 }
 
 export interface InsightExecutiveHighlight {

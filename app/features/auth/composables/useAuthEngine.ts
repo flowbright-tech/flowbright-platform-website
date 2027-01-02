@@ -89,18 +89,10 @@ export const useAuthEngine = () => {
     return false
   })
 
-  const normalizedRole = computed(() => {
+  const isAdmin = computed(() => {
     initializeFromStorage()
-    return (userProfileState.value?.role || session.value?.role || '').trim().toLowerCase()
-  })
-
-  const isBranchAdmin = computed(() => {
-    return normalizedRole.value === 'branchadmin'
-  })
-
-  const isCompanyAdmin = computed(() => {
-    const r = normalizedRole.value
-    if (r === 'user' || r === 'branchadmin') return false
+    const r = (userProfileState.value?.role || session.value?.role || '').trim().toLowerCase()
+    if (r === 'user') return false
     return (
       r === 'admin' ||
       r === 'owner' ||
@@ -111,23 +103,6 @@ export const useAuthEngine = () => {
       r === ''
     )
   })
-
-  const isAdmin = computed(() => {
-    return isCompanyAdmin.value || isBranchAdmin.value
-  })
-
-  const assignedBranch = computed(() => {
-    initializeFromStorage()
-    return userProfileState.value?.branch || null
-  })
-
-  const assignedBranchId = computed(() => {
-    initializeFromStorage()
-    const id = userProfileState.value?.branch_id || userProfileState.value?.branch?.id || ''
-    return id.trim() || null
-  })
-
-  const canFilterBranches = computed(() => isCompanyAdmin.value)
 
   const isBomEnabled = computed(() => {
     initializeFromStorage()
@@ -530,9 +505,6 @@ export const useAuthEngine = () => {
     loginWithProfile,
     user,
     company,
-    assignedBranch,
-    assignedBranchId,
-    canFilterBranches,
     isLab,
     isStore,
     isLogistic,
@@ -541,8 +513,6 @@ export const useAuthEngine = () => {
     isSimplifiedCompany,
     isLogisticOrPos: isSimplifiedCompany,
     isAdmin,
-    isCompanyAdmin,
-    isBranchAdmin,
     isBomEnabled,
     setBomFlg,
     setCompanyType,

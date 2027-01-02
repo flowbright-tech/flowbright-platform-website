@@ -135,26 +135,20 @@ describe('Auth Engine & Tenant Memory Cleansing', () => {
     expect(isSimplifiedCompany.value).toBe(false)
   })
 
-  it('should evaluate isAdmin, isCompanyAdmin, isBranchAdmin, and canFilterBranches correctly', () => {
-    const { login, setUserRole, isAdmin, isCompanyAdmin, isBranchAdmin, canFilterBranches } = useAuthEngine()
+  it('should evaluate isAdmin correctly for user, admin, owner, and superadmin roles', () => {
+    const { login, setUserRole, isAdmin } = useAuthEngine()
     login('user@flowbright.co', 'mock-token', MOCK_TENANTS[0]!.id)
     setUserRole('user')
     expect(isAdmin.value).toBe(false)
-    expect(isCompanyAdmin.value).toBe(false)
-    expect(isBranchAdmin.value).toBe(false)
-    expect(canFilterBranches.value).toBe(false)
-
-    setUserRole('branchadmin')
-    expect(isAdmin.value).toBe(true)
-    expect(isBranchAdmin.value).toBe(true)
-    expect(isCompanyAdmin.value).toBe(false)
-    expect(canFilterBranches.value).toBe(false)
 
     setUserRole('admin')
     expect(isAdmin.value).toBe(true)
-    expect(isCompanyAdmin.value).toBe(true)
-    expect(isBranchAdmin.value).toBe(false)
-    expect(canFilterBranches.value).toBe(true)
+
+    setUserRole('owner')
+    expect(isAdmin.value).toBe(true)
+
+    setUserRole('superadmin')
+    expect(isAdmin.value).toBe(true)
   })
 
   it('should evaluate isBomEnabled correctly based on company bom_flg', () => {
