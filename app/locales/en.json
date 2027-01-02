@@ -159,7 +159,14 @@
     "stock_label": "Stock:",
     "reserved_label": "Reserved:",
     "out_of_stock": "Out of Stock",
-    "low_stock": "Low Stock"
+    "low_stock": "Low Stock",
+    "payment_channel_title": "Income by Payment Channel",
+    "payment_channel_subtitle": "Revenue share, profit margin, and average order value across payment methods",
+    "payment_channels_unit": "channels",
+    "no_payment_channel_data": "No payment channel transactions recorded for this period",
+    "payment_promptpay": "PromptPay / QR",
+    "payment_unknown": "Other / Unspecified",
+    "avg_order_value_short": "AOV:"
   },
   "customers": {
     "title": "Customer Master CRUD",
@@ -902,6 +909,26 @@
     "col_yoy_profit": "YoY Profit",
     "total_row": "Full Year Total",
     "no_data": "No comparison data available for the selected period",
-    "error_title": "Unable to Load Insight Comparison"
+    "error_title": "Unable to Load Insight Comparison",
+    "month_focus": "Month Focus",
+    "compare_month": "Compare Month",
+    "all_months": "All Months",
+    "top_sales_title": "Top Sales Breakdown & Comparison",
+    "sort_income": "Income",
+    "sort_sales": "Sales",
+    "sort_profit": "Profit",
+    "sort_quantity": "Qty",
+    "sort_orders": "Orders",
+    "tab_products": "Products",
+    "tab_categories": "Categories",
+    "tab_payment_channels": "Payment Channels",
+    "top_sales_search": "Filter products or categories...",
+    "no_top_sales_data": "No top sales records found for the selected period",
+    "col_product": "Product / SKU",
+    "col_category": "Category",
+    "col_growth": "Growth",
+    "col_share": "Share",
+    "col_qty_orders": "Qty / Orders",
+    "products_unit": "products"
   }
 }

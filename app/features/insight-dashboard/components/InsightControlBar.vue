@@ -34,11 +34,11 @@
           </div>
         </div>
 
-        <!-- 2. Dynamic Year Selectors -->
+        <!-- 2. Dynamic Year & Month Selectors -->
         <div class="flex flex-wrap items-end gap-3 flex-1">
-          <!-- Month Mode: Target Year vs Compare Year -->
+          <!-- Month Mode: Target Year vs Compare Year + Optional Month Focus (Jan-Dec) -->
           <template v-if="groupBy === 'month'">
-            <div class="space-y-1.5 min-w-[120px] flex-1 sm:flex-none">
+            <div class="space-y-1.5 min-w-[105px] flex-1 sm:flex-none">
               <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {{ $t('insight_dashboard.target_year') }}
               </label>
@@ -48,7 +48,7 @@
                 value-key="value"
                 label-key="label"
                 size="md"
-                class="w-full sm:w-32"
+                class="w-full sm:w-28"
                 @update:model-value="onSelectYear"
               />
             </div>
@@ -57,7 +57,7 @@
               {{ $t('insight_dashboard.vs_label') }}
             </div>
 
-            <div class="space-y-1.5 min-w-[120px] flex-1 sm:flex-none">
+            <div class="space-y-1.5 min-w-[105px] flex-1 sm:flex-none">
               <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {{ $t('insight_dashboard.compare_year') }}
               </label>
@@ -67,15 +67,49 @@
                 value-key="value"
                 label-key="label"
                 size="md"
-                class="w-full sm:w-32"
+                class="w-full sm:w-28"
                 @update:model-value="onSelectCompareYear"
+              />
+            </div>
+
+            <!-- Readable MMM Month Focus for Top Sales Drill-Down -->
+            <div class="space-y-1.5 min-w-[130px] flex-1 sm:flex-none">
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {{ $t('insight_dashboard.month_focus') }}
+              </label>
+              <USelectMenu
+                :model-value="selectedMonth"
+                :items="monthOptions"
+                value-key="value"
+                label-key="label"
+                size="md"
+                class="w-full sm:w-36"
+                @update:model-value="onSelectMonth"
+              />
+            </div>
+
+            <div
+              v-if="selectedMonth > 0"
+              class="space-y-1.5 min-w-[120px] flex-1 sm:flex-none"
+            >
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {{ $t('insight_dashboard.compare_month') }}
+              </label>
+              <USelectMenu
+                :model-value="compareMonth || selectedMonth"
+                :items="compareMonthOptions"
+                value-key="value"
+                label-key="label"
+                size="md"
+                class="w-full sm:w-32"
+                @update:model-value="onSelectCompareMonth"
               />
             </div>
           </template>
 
           <!-- Year Mode: Start Year -> End Year + Presets -->
           <template v-else>
-            <div class="space-y-1.5 min-w-[115px] flex-1 sm:flex-none">
+            <div class="space-y-1.5 min-w-[110px] flex-1 sm:flex-none">
               <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {{ $t('insight_dashboard.start_year') }}
               </label>
@@ -85,7 +119,7 @@
                 value-key="value"
                 label-key="label"
                 size="md"
-                class="w-full sm:w-32"
+                class="w-full sm:w-28"
                 @update:model-value="onSelectStartYear"
               />
             </div>
@@ -94,7 +128,7 @@
               <UIcon name="i-heroicons-arrow-right" class="w-4 h-4" />
             </div>
 
-            <div class="space-y-1.5 min-w-[115px] flex-1 sm:flex-none">
+            <div class="space-y-1.5 min-w-[110px] flex-1 sm:flex-none">
               <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {{ $t('insight_dashboard.end_year') }}
               </label>
@@ -104,7 +138,7 @@
                 value-key="value"
                 label-key="label"
                 size="md"
-                class="w-full sm:w-32"
+                class="w-full sm:w-28"
                 @update:model-value="onSelectEndYear"
               />
             </div>
@@ -169,19 +203,25 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { InsightGroupBy, InsightMetricLens } from '../types'
+import { INSIGHT_MONTH_SHORT_NAMES } from '../composables/useInsightDashboardEngine'
 
 const { t } = useI18n()
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   groupBy: InsightGroupBy
   selectedYear: number
   compareYear: number
   startYear: number
   endYear: number
+  selectedMonth?: number
+  compareMonth?: number
   availableYears: number[]
   metricLens: InsightMetricLens
   isLoading: boolean
-}>()
+}>(), {
+  selectedMonth: 0,
+  compareMonth: 0
+})
 
 const emit = defineEmits<{
   (e: 'change-group-by', mode: InsightGroupBy): void
@@ -189,6 +229,8 @@ const emit = defineEmits<{
   (e: 'update:compareYear', year: number): void
   (e: 'update:startYear', year: number): void
   (e: 'update:endYear', year: number): void
+  (e: 'update:selectedMonth', month: number): void
+  (e: 'update:compareMonth', month: number): void
   (e: 'update:metricLens', lens: InsightMetricLens): void
   (e: 'apply-range', span: number): void
   (e: 'refresh'): void
@@ -196,6 +238,21 @@ const emit = defineEmits<{
 
 const yearOptions = computed(() =>
   props.availableYears.map(y => ({ label: String(y), value: y }))
+)
+
+const monthOptions = computed(() => [
+  { label: t('insight_dashboard.all_months'), value: 0 },
+  ...INSIGHT_MONTH_SHORT_NAMES.map((mmm, idx) => ({
+    label: mmm,
+    value: idx + 1
+  }))
+])
+
+const compareMonthOptions = computed(() =>
+  INSIGHT_MONTH_SHORT_NAMES.map((mmm, idx) => ({
+    label: mmm,
+    value: idx + 1
+  }))
 )
 
 const lensOptions = computed<Array<{ value: InsightMetricLens; label: string }>>(() => [
@@ -229,5 +286,15 @@ const onSelectStartYear = (val: any) => {
 const onSelectEndYear = (val: any) => {
   const num = extractNum(val)
   if (Number.isFinite(num)) emit('update:endYear', num)
+}
+
+const onSelectMonth = (val: any) => {
+  const num = extractNum(val)
+  if (Number.isFinite(num)) emit('update:selectedMonth', num)
+}
+
+const onSelectCompareMonth = (val: any) => {
+  const num = extractNum(val)
+  if (Number.isFinite(num)) emit('update:compareMonth', num)
 }
 </script>

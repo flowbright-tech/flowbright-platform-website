@@ -135,13 +135,19 @@ describe('Auth Engine & Tenant Memory Cleansing', () => {
     expect(isSimplifiedCompany.value).toBe(false)
   })
 
-  it('should evaluate isAdmin correctly based on user role', () => {
+  it('should evaluate isAdmin correctly for user, admin, owner, and superadmin roles', () => {
     const { login, setUserRole, isAdmin } = useAuthEngine()
-    login('user@flowbright.co', 'mock-token', MOCK_TENANTS[0].id)
+    login('user@flowbright.co', 'mock-token', MOCK_TENANTS[0]!.id)
     setUserRole('user')
     expect(isAdmin.value).toBe(false)
 
     setUserRole('admin')
+    expect(isAdmin.value).toBe(true)
+
+    setUserRole('owner')
+    expect(isAdmin.value).toBe(true)
+
+    setUserRole('superadmin')
     expect(isAdmin.value).toBe(true)
   })
 
@@ -285,8 +291,8 @@ describe('Auth Engine & Tenant Memory Cleansing', () => {
     })
   })
 
-  describe('requestPasswordReset & updatePassword API calls', () => {
-    it('should send POST request to /auth/reset-password with email and redirect_to', async () => {
+  describe('requestPasswordReset, confirmResetPassword & updatePassword API calls', () => {
+    it('should send POST request to /auth/forgot-password with email and redirect_to', async () => {
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
         json: async () => ({ success: true, data: { message: 'Password reset email sent successfully' } })
@@ -297,13 +303,37 @@ describe('Auth Engine & Tenant Memory Cleansing', () => {
       const res = await requestPasswordReset('test@flowbright.co', 'http://localhost:3000/resetpassword')
 
       expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/api/v1/auth/reset-password'),
+        expect.stringContaining('/api/v1/auth/forgot-password'),
         expect.objectContaining({
           method: 'POST',
           headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             email: 'test@flowbright.co',
             redirect_to: 'http://localhost:3000/resetpassword'
+          })
+        })
+      )
+      expect(res.success).toBe(true)
+    })
+
+    it('should send POST request to /auth/reset-password/confirm with reset token and new_password', async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true, data: { message: 'Password has been reset successfully' } })
+      })
+      vi.stubGlobal('fetch', mockFetch)
+
+      const { confirmResetPassword } = useAuthEngine()
+      const res = await confirmResetPassword('single-use-reset-token', 'NewSecret123')
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringContaining('/api/v1/auth/reset-password/confirm'),
+        expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            token: 'single-use-reset-token',
+            new_password: 'NewSecret123'
           })
         })
       )

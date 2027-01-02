@@ -21,9 +21,13 @@ export const useApiFetch = () => {
     }
 
     const makeRequest = async (activeToken: string) => {
+      const extraHeaders =
+        options.headers && !Array.isArray(options.headers) && !(options.headers instanceof Headers)
+          ? (options.headers as Record<string, string>)
+          : {}
       const headers: Record<string, string> = {
         'Authorization': `Bearer ${activeToken}`,
-        ...options.headers
+        ...extraHeaders
       }
 
       // Do not overwrite Content-Type for FormData uploads (browser handles boundary automatically)
@@ -40,8 +44,8 @@ export const useApiFetch = () => {
 
     let res = await makeRequest(token)
 
-    // Handle token expiration / unauthorized responses (401 or 403)
-    if (res.status === 401 || res.status === 403) {
+    // Handle token expiration / unauthorized responses (401 only; 403 is RBAC/branch-scope denial)
+    if (res.status === 401) {
       const newToken = await refreshSessionToken()
       if (newToken) {
         // Retry the original request with the fresh token

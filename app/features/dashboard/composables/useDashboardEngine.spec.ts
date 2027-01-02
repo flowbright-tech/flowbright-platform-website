@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import {
   useDashboardEngine,
+  buildPaymentPieSlices,
   calculateProfitMarginPct,
   computeResponsiveChartDimensions,
   formatCompactChartValue,
@@ -229,5 +230,62 @@ describe('Dashboard Analytics Engine', () => {
     })
     expect(mobileFewDays.svgWidth).toBe(360)
     expect(mobileFewDays.needsHorizontalScroll).toBe(false)
+  })
+
+  it('should build pie chart slices for income by payment channel and switch by active period', () => {
+    const slices = buildPaymentPieSlices([
+      {
+        payment_method: 'cash',
+        total_sales: 60000,
+        discount: 0,
+        income: 60000,
+        total_cost: 20000,
+        profit: 40000,
+        profit_margin_pct: 66.7,
+        total_orders: 40,
+        average_order_value: 1500,
+        income_share_pct: 60,
+        order_share_pct: 50
+      },
+      {
+        payment_method: 'credit_card',
+        total_sales: 40000,
+        discount: 0,
+        income: 40000,
+        total_cost: 15000,
+        profit: 25000,
+        profit_margin_pct: 62.5,
+        total_orders: 40,
+        average_order_value: 1000,
+        income_share_pct: 40,
+        order_share_pct: 50
+      }
+    ])
+
+    expect(slices).toHaveLength(2)
+    expect(slices[0]?.paymentMethod).toBe('cash')
+    expect(slices[0]?.sharePct).toBe(60)
+    expect(slices[0]?.isFullCircle).toBe(false)
+    expect(slices[0]?.path).toContain('A 100 100')
+    expect(slices[1]?.paymentMethod).toBe('credit_card')
+
+    // Single payment method renders full circle
+    const single = buildPaymentPieSlices([
+      {
+        payment_method: 'internet_banking',
+        total_sales: 10000,
+        discount: 0,
+        income: 10000,
+        total_cost: 4000,
+        profit: 6000,
+        profit_margin_pct: 60,
+        total_orders: 5,
+        average_order_value: 2000,
+        income_share_pct: 100,
+        order_share_pct: 100
+      }
+    ])
+    expect(single).toHaveLength(1)
+    expect(single[0]?.isFullCircle).toBe(true)
   })
 })

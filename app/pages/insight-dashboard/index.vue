@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-5 sm:space-y-6 max-w-7xl mx-auto pb-10">
+  <div class="space-y-5 sm:space-y-6 w-full max-w-[1600px] mx-auto pb-10">
     <!-- Non-Admin Permission Restriction Banner -->
     <div
       v-if="!isAdmin"
@@ -55,6 +55,8 @@
         :compare-year="compareYear"
         :start-year="startYear"
         :end-year="endYear"
+        :selected-month="selectedMonth"
+        :compare-month="compareMonth"
         :available-years="availableYears"
         :metric-lens="metricLens"
         :is-loading="isLoading"
@@ -63,6 +65,8 @@
         @update:compare-year="handleCompareYearChange"
         @update:start-year="handleStartYearChange"
         @update:end-year="handleEndYearChange"
+        @update:selected-month="handleSelectedMonthChange"
+        @update:compare-month="handleCompareMonthChange"
         @update:metric-lens="(val) => (metricLens = val)"
         @apply-range="applyYearRangePreset"
         @refresh="fetchInsight()"
@@ -129,12 +133,28 @@
         <InsightComparisonChart
           :insight="insightData"
           :metric-lens="metricLens"
+          :selected-month="selectedMonth"
+          @select-month="handleSelectedMonthChange"
+        />
+
+        <!-- Top Sales Detail & Period Comparison (Products, Categories, Payment Channels) -->
+        <InsightTopSalesSection
+          v-if="insightData.top_sales"
+          :top-sales="insightData.top_sales"
+          :sort-by="topSalesSortBy"
+          :limit="topSalesLimit"
+          :selected-month="selectedMonth"
+          @update:sort-by="handleSortByChange"
+          @update:limit="handleLimitChange"
+          @clear-month="handleSelectedMonthChange(0)"
         />
 
         <InsightComparisonTable
           :insight="insightData"
           :hide-empty-months="hideEmptyMonths"
+          :selected-month="selectedMonth"
           @update:hide-empty-months="(val) => (hideEmptyMonths = val)"
+          @select-month="handleSelectedMonthChange"
         />
       </template>
     </template>
@@ -146,10 +166,15 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLocalePath } from '#imports'
 import { useAuthEngine } from '../../features/auth/composables/useAuthEngine'
-import { useInsightDashboardEngine } from '../../features/insight-dashboard/composables/useInsightDashboardEngine'
+import {
+  formatInsightDateMMM,
+  useInsightDashboardEngine
+} from '../../features/insight-dashboard/composables/useInsightDashboardEngine'
+import type { InsightSortBy } from '../../features/insight-dashboard/types'
 import InsightControlBar from '../../features/insight-dashboard/components/InsightControlBar.vue'
 import InsightKpiCards from '../../features/insight-dashboard/components/InsightKpiCards.vue'
 import InsightComparisonChart from '../../features/insight-dashboard/components/InsightComparisonChart.vue'
+import InsightTopSalesSection from '../../features/insight-dashboard/components/InsightTopSalesSection.vue'
 import InsightComparisonTable from '../../features/insight-dashboard/components/InsightComparisonTable.vue'
 
 const { locale } = useI18n()
@@ -166,6 +191,10 @@ const {
   compareYear,
   startYear,
   endYear,
+  selectedMonth,
+  compareMonth,
+  topSalesLimit,
+  topSalesSortBy,
   metricLens,
   hideEmptyMonths,
   clientTimezone,
@@ -181,10 +210,13 @@ const formattedUpdatedAt = computed(() => {
   try {
     const d = new Date(lastUpdatedAt.value)
     if (isNaN(d.getTime())) return ''
-    return d.toLocaleTimeString(locale.value === 'th' ? 'th-TH' : 'en-US', {
+    const datePart = formatInsightDateMMM(lastUpdatedAt.value)
+    const timePart = d.toLocaleTimeString('en-US', {
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
+      hour12: false
     })
+    return `${datePart} ${timePart}`
   } catch {
     return ''
   }
@@ -217,6 +249,33 @@ const handleEndYearChange = (year: number) => {
     startYear.value = year
   }
   fetchInsight({ group_by: 'year', start_year: startYear.value, end_year: endYear.value })
+}
+
+const handleSelectedMonthChange = (month: number) => {
+  selectedMonth.value = month
+  compareMonth.value = month
+  fetchInsight({
+    month,
+    compare_month: month
+  })
+}
+
+const handleCompareMonthChange = (month: number) => {
+  compareMonth.value = month
+  fetchInsight({
+    month: selectedMonth.value,
+    compare_month: month
+  })
+}
+
+const handleSortByChange = (sort: InsightSortBy) => {
+  topSalesSortBy.value = sort
+  fetchInsight({ sort_by: sort })
+}
+
+const handleLimitChange = (limit: number) => {
+  topSalesLimit.value = limit
+  fetchInsight({ limit })
 }
 
 onMounted(() => {

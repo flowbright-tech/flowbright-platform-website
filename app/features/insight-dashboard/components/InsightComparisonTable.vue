@@ -52,12 +52,25 @@
           <tr
             v-for="row in visibleMonths"
             :key="row.month"
-            class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
-            :class="isMonthEmpty(row) ? 'opacity-55' : ''"
+            class="cursor-pointer transition-colors"
+            :class="[
+              selectedMonth === row.month
+                ? 'bg-indigo-50/75 dark:bg-indigo-950/35'
+                : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40',
+              isMonthEmpty(row) && selectedMonth !== row.month ? 'opacity-55' : ''
+            ]"
+            @click="$emit('select-month', selectedMonth === row.month ? 0 : row.month)"
           >
             <td class="py-3 px-4 font-bold text-slate-900 dark:text-white whitespace-nowrap">
-              <div class="flex items-center gap-1.5">
-                <span>{{ row.month_label }}</span>
+              <div class="flex items-center gap-2">
+                <span
+                  class="inline-flex items-center justify-center min-w-[38px] px-2 py-0.5 rounded-md text-xs font-extrabold tracking-wide"
+                  :class="selectedMonth === row.month
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'"
+                >
+                  {{ formatMonthLabel(row) }}
+                </span>
                 <UIcon
                   v-if="peakMonthNumber === row.month && row.current.profit > 0"
                   name="i-heroicons-star-solid"
@@ -221,16 +234,27 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { DashboardInsight, InsightMonthlyComparison } from '../types'
-import { formatInsightGrowth, formatInsightNumber } from '../composables/useInsightDashboardEngine'
+import {
+  formatInsightGrowth,
+  formatInsightMonthShort,
+  formatInsightNumber
+} from '../composables/useInsightDashboardEngine'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   insight: DashboardInsight
   hideEmptyMonths: boolean
-}>()
+  selectedMonth?: number
+}>(), {
+  selectedMonth: 0
+})
 
 defineEmits<{
   (e: 'update:hideEmptyMonths', val: boolean): void
+  (e: 'select-month', month: number): void
 }>()
+
+const formatMonthLabel = (row: InsightMonthlyComparison) =>
+  formatInsightMonthShort(row.month || row.month_label)
 
 const isMonthEmpty = (row: InsightMonthlyComparison) =>
   row.current.income === 0 &&

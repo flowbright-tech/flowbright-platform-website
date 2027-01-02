@@ -14,6 +14,8 @@ export interface UserSession {
   tenantId: string
   token: string
   refreshToken?: string
+  expiresIn?: number
+  tokenType?: string
 }
 
 export interface CompanyProfile {
@@ -30,6 +32,9 @@ export interface CompanyProfile {
   image_url: string
   company_type?: 'lab' | 'standard' | 'store' | 'logistic' | 'logistics' | 'pos' | 'linebot' | 'line_bot' | 'line-bot' | string
   bom_flg?: boolean
+  linebot_support_flg?: boolean
+  stock_flg?: boolean | null
+  tenant_id?: string | null
   credit_card_percent_charge?: number
   credit_card_charge_percent?: number
   website?: string
@@ -51,6 +56,7 @@ export interface UserProfile {
   prefix_th: string
   prefix_en: string
   gender: string
+  image_url?: string | null
   email: string
   created_at: string
   updated_at: string

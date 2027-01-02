@@ -236,6 +236,12 @@
         <!-- Daily Financial Income & Profit Bar Chart -->
         <DailyFinancialBarChart :by-date="dailyFinancialRecords" />
 
+        <!-- Income by Payment Channel Pie Chart -->
+        <PaymentChannelPieChart
+          :items="currentPaymentMethods"
+          :period="selectedPeriod"
+        />
+
         <!-- Revenue Forecast & Trend -->
         <ForecastTrendChart :items="dashboardData?.forecast_trend || []" />
 
@@ -259,6 +265,7 @@ import type { DashboardPeriod } from '../features/dashboard/types'
 import { useAppToast } from '../composables/useAppToast'
 import MetricCard from '../features/dashboard/components/MetricCard.vue'
 import DailyFinancialBarChart from '../features/dashboard/components/DailyFinancialBarChart.vue'
+import PaymentChannelPieChart from '../features/dashboard/components/PaymentChannelPieChart.vue'
 import ForecastTrendChart from '../features/dashboard/components/ForecastTrendChart.vue'
 import TopSalesPackages from '../features/dashboard/components/TopSalesPackages.vue'
 import LowStockAlert from '../features/dashboard/components/LowStockAlert.vue'
@@ -274,6 +281,7 @@ const {
   selectedPeriod,
   metrics,
   dailyFinancialRecords,
+  currentPaymentMethods,
   fetchDashboard
 } = useDashboardEngine()
 const { showError } = useAppToast()

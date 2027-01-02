@@ -4,7 +4,11 @@ import {
   buildInsightQueryParams,
   computeExecutiveHighlight,
   formatInsightCurrency,
+  formatInsightDateMMM,
+  formatInsightDateRange,
   formatInsightGrowth,
+  formatInsightMonthShort,
+  formatInsightPeriodTag,
   formatInsightSignedCurrency,
   useInsightDashboardEngine
 } from './useInsightDashboardEngine'
@@ -106,16 +110,24 @@ describe('Insight Dashboard Engine', () => {
   })
 
   describe('buildInsightQueryParams', () => {
-    it('builds month comparison query params with year, compare_year, and timezone', () => {
+    it('builds month comparison query params with month, sort_by, limit, and timezone', () => {
       const params = buildInsightQueryParams({
         group_by: 'month',
         year: 2026,
         compare_year: 2025,
+        month: 3,
+        compare_month: 2,
+        limit: 20,
+        sort_by: 'profit',
         timezone: 'Asia/Bangkok'
       })
       expect(params.get('group_by')).toBe('month')
       expect(params.get('year')).toBe('2026')
       expect(params.get('compare_year')).toBe('2025')
+      expect(params.get('month')).toBe('3')
+      expect(params.get('compare_month')).toBe('2')
+      expect(params.get('limit')).toBe('20')
+      expect(params.get('sort_by')).toBe('profit')
       expect(params.get('timezone')).toBe('Asia/Bangkok')
       expect(params.has('start_year')).toBe(false)
     })
@@ -156,6 +168,21 @@ describe('Insight Dashboard Engine', () => {
       expect(formatInsightGrowth(0)).toBe('0.0%')
     })
 
+    it('formats readable MMM (Jan-Dec) months, ISO dates, and period ranges', () => {
+      expect(formatInsightMonthShort(1)).toBe('Jan')
+      expect(formatInsightMonthShort('02')).toBe('Feb')
+      expect(formatInsightMonthShort('12')).toBe('Dec')
+      expect(formatInsightMonthShort('2026-07')).toBe('Jul')
+      expect(formatInsightDateMMM('2026-01-05')).toBe('05 Jan 2026')
+      expect(formatInsightDateMMM('2026-12-31')).toBe('31 Dec 2026')
+      expect(formatInsightPeriodTag('2026-04')).toBe('Apr 2026')
+      expect(formatInsightDateRange({
+        start_date: '2026-01-01',
+        end_date: '2026-01-31',
+        label: '2026-01'
+      })).toBe('01 Jan 2026 – 31 Jan 2026')
+    })
+
     it('computes best income/profit period and margin shift points', () => {
       const hl = computeExecutiveHighlight(sampleMonthlyInsight)
       expect(hl).toEqual({
@@ -189,7 +216,7 @@ describe('Insight Dashboard Engine', () => {
       })
 
       expect(mockFetch).toHaveBeenCalledWith(
-        'https://flowbright-platform-api.onrender.com/api/v1/dashboard/insight?group_by=month&year=2026&compare_year=2025&timezone=Asia%2FBangkok',
+        'https://flowbright-platform-api.onrender.com/api/v1/dashboard/insight?group_by=month&year=2026&compare_year=2025&limit=10&sort_by=income&timezone=Asia%2FBangkok',
         expect.objectContaining({
           method: 'GET',
           headers: expect.objectContaining({

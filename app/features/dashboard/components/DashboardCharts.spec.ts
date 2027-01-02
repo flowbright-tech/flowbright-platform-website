@@ -2,7 +2,8 @@ import { createApp, defineComponent, h } from 'vue'
 import { describe, it, expect } from 'vitest'
 import DailyFinancialBarChart from './DailyFinancialBarChart.vue'
 import ForecastTrendChart from './ForecastTrendChart.vue'
-import type { FinancialByDate, ForecastTrendItem } from '../types'
+import PaymentChannelPieChart from './PaymentChannelPieChart.vue'
+import type { FinancialByDate, ForecastTrendItem, PaymentMethodIncomeItem } from '../types'
 
 const mountChart = (component: any, props: Record<string, any>) => {
   const container = document.createElement('div')
@@ -79,6 +80,48 @@ describe('Dashboard Chart Always-Visible Number Labels', () => {
       // Default desktop fallback width (960px) fits 12 periods without unnecessary horizontal scroll
       expect(container.querySelector('.overflow-x-auto')).toBeNull()
       expect(container.querySelector('.overflow-x-hidden')).not.toBeNull()
+    } finally {
+      unmount()
+    }
+  })
+
+  it('renders payment channel pie chart slices with percentage labels and breakdown values', () => {
+    const items: PaymentMethodIncomeItem[] = [
+      {
+        payment_method: 'cash',
+        total_sales: 70000,
+        discount: 0,
+        income: 70000,
+        total_cost: 25000,
+        profit: 45000,
+        profit_margin_pct: 64.3,
+        total_orders: 35,
+        average_order_value: 2000,
+        income_share_pct: 70,
+        order_share_pct: 70
+      },
+      {
+        payment_method: 'credit_card',
+        total_sales: 30000,
+        discount: 0,
+        income: 30000,
+        total_cost: 12000,
+        profit: 18000,
+        profit_margin_pct: 60,
+        total_orders: 15,
+        average_order_value: 2000,
+        income_share_pct: 30,
+        order_share_pct: 30
+      }
+    ]
+
+    const { container, unmount } = mountChart(PaymentChannelPieChart, { items, period: 'monthly' })
+    try {
+      const svgTexts = Array.from(container.querySelectorAll('svg text')).map(el => el.textContent?.trim())
+      expect(svgTexts).toContain('70.0%')
+      expect(svgTexts).toContain('30.0%')
+      expect(container.textContent).toContain('70,000.00')
+      expect(container.textContent).toContain('30,000.00')
     } finally {
       unmount()
     }

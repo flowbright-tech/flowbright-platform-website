@@ -157,12 +157,14 @@ const handleLogin = async () => {
 
     const userProfile = data.data?.user
     const companyProfile = data.data?.user?.company
-    const token = data.data?.token || data.token
+    const token = data.data?.token || data.data?.access_token || data.token
+    const refreshToken = data.data?.refresh_token || data.refresh_token
+    const expiresIn = data.data?.expires_in
 
     if (userProfile && companyProfile && token) {
-      loginWithProfile(token, userProfile, companyProfile)
+      loginWithProfile(token, userProfile, companyProfile, refreshToken, expiresIn)
     } else {
-      login(form.email, token || 'mock_jwt_token_auth')
+      login(form.email, token || 'mock_jwt_token_auth', undefined, refreshToken)
     }
 
     cleansedNotice.value = true

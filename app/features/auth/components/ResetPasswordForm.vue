@@ -110,7 +110,7 @@
           <p class="font-bold text-slate-700 dark:text-slate-300 text-[11px] uppercase tracking-wider">
             {{ $t('auth.reset_password_subtitle') }}
           </p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+          <div class="flex flex-col gap-1.5 text-xs">
             <div class="flex items-center gap-1.5" :class="rules.minLength ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400 dark:text-slate-500'">
               <UIcon :name="rules.minLength ? 'i-heroicons-check-circle' : 'i-heroicons-minus-circle'" class="w-4 h-4 shrink-0" />
               <span>{{ $t('auth.password_rule_length') }}</span>
@@ -200,7 +200,7 @@ const route = useRoute()
 const router = useRouter()
 const localePath = useLocalePath()
 const { t } = useI18n()
-const { updatePassword, clearSession } = useAuthEngine()
+const { confirmResetPassword, clearSession } = useAuthEngine()
 const { showError, showSuccess } = useAppToast()
 
 const loading = ref(false)
@@ -286,7 +286,7 @@ const handleSubmit = async () => {
   loading.value = true
 
   try {
-    await updatePassword(form.new_password, recoveryToken.value)
+    await confirmResetPassword(recoveryToken.value, form.new_password)
     isSuccess.value = true
     showSuccess('update', t('auth.password'))
 
